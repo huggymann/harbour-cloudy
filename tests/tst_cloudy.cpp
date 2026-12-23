@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QtTest>
+
+#include "client.h"
+#include "davparser.h"
+#include "filemodel.h"
+
+class TestCloudy : public QObject
+{
+    Q_OBJECT
+
+    static QByteArray load(const QString &name)
+    {
+        QFile f(QFINDTESTDATA("data/" + name));
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }
+
+private slots:
+    void folderListing()
+    {
+        bool ok = false;
+        const auto list = Dav::parse(load("folder.xml"), "/remote.php/dav/files/admin", &ok);
+        QVERIFY(ok);
+        QCOMPARE(list.size(), 2);
+        QCOMPARE(list[0].path, QString::fromUtf8("/Tes t ü#1"));
+        QVERIFY(list[0].isDir);
+        QVERIFY(list[0].permissions.contains("CK"));
+        const FileEntry &f = list[1];
+        QCOMPARE(f.path, QString::fromUtf8("/Tes t ü#1/a%b.txt"));
+        QCOMPARE(f.name, QString("a%b.txt"));
+        QVERIFY(!f.isDir && f.hasPreview && !f.locked && !f.shared && !f.favorite);
+        QCOMPARE(f.size, qint64(6));
+        QCOMPARE(f.fileId, QString("85"));
+        QCOMPARE(f.modified, QDateTime(QDate(2026, 12, 23), QTime(20, 7, 31), Qt::UTC));
+    }
+    void searchResult()
+    {
+        const auto list = Dav::parse(load("search.xml"), "/remote.php/dav/files/admin");
+        QVERIFY(!list.isEmpty());
+        QCOMPARE(list[0].path, QString("/Photos/Vineyard.jpg"));
+        QCOMPARE(list[0].mime, QString("image/jpeg"));
+    }
+    void serverInSubfolder()
+    {
+        QByteArray xml = load("folder.xml");
+        xml.replace("<d:href>/remote.php", "<d:href>/cloud/remote.php");
+        QCOMPARE(Dav::parse(xml, "/remote.php/dav/files/admin")[1].name, QString("a%b.txt"));
+        QVERIFY(Dav::parse(xml, "/remote.php/dav/files/someone").isEmpty());
+    }
+    void brokenAnswers()
+    {
+        bool ok = true;
+        QByteArray xml = load("folder.xml");
+        QVERIFY(Dav::parse(xml.left(xml.size() / 2), "/remote.php/dav/files/admin", &ok).isEmpty());
+        QVERIFY(!ok);
+        Dav::parse("<html>login</html>", "/x", &ok);
+        QVERIFY(!ok);
+    }
+    void paths()
+    {
+        QCOMPARE(Dav::encodePath(QString::fromUtf8("/ü#1/a%b?.txt")), QByteArray("/%C3%BC%231/a%25b%3F.txt"));
+        QCOMPARE(Dav::parentPath("/a"), QString("/"));
+        QCOMPARE(Dav::parentPath("/a/b"), QString("/a"));
+        QCOMPARE(Dav::joinPath("/", "a"), QString("/a"));
+        QCOMPARE(Dav::joinPath("/a", "b"), QString("/a/b"));
+        QVERIFY(Dav::searchBody("me", "search", "50%<b>", 9).contains("%50\\%&lt;b&gt;%"));
+    }
+    void clientUrls()
+    {
+        Client c;
+        c.setAccount("x", "https://example.org/cloud", "a b", "a b", QString());
+        QCOMPARE(c.davUrl(c.filesRoot() + "/50%#.txt").toEncoded(),
+                 QByteArray("https://example.org/cloud/remote.php/dav/files/a%20b/50%25%23.txt"));
+    }
+    void sorting()
+    {
+        const auto make = [](const char *name, bool dir, bool fav, int size) {
+            FileEntry e;
+            e.name = QString::fromLatin1(name);
+            e.isDir = dir;
+            e.favorite = fav;
+            e.size = size;
+            return e;
+        };
+        QList<FileEntry> l{make("b10", false, false, 1), make("B2", false, false, 5), make("z", true, false, 0),
+                           make("y", false, true, 3)};
+        const auto names = [&l]() {
+            QStringList n;
+            for (const FileEntry &e : l)
+                n << e.name;
+            return n.join(' ');
+        };
+        FileModel::sort(l, "name", false, true, true);
+        QCOMPARE(names(), QString("y z B2 b10"));
+        FileModel::sort(l, "size", true, true, false);
+        QCOMPARE(names(), QString("z B2 y b10"));
+    }
+};
+
+QTEST_GUILESS_MAIN(TestCloudy)
+#include "tst_cloudy.moc"

@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-only
+Name:       harbour-cloudy
+Summary:    Unofficial client for Nextcloud
+Version:    0.1.0
+Release:    1
+License:    GPLv3
+URL:        https://github.com/huggymann/harbour-cloudy
+Source0:    %{name}-%{version}.tar.bz2
+Requires:   sailfishsilica-qt5 >= 0.10.9
+Requires:   sailfishsecretsdaemon
+Requires:   sailfishsecretsdaemon-secretsplugins-default
+Requires:   qt5-qtdeclarative-import-multimedia
+Requires:   nemo-qml-plugin-notifications-qt5
+BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
+BuildRequires:  pkgconfig(sailfishsecrets)
+BuildRequires:  pkgconfig(Qt5Core)
+BuildRequires:  pkgconfig(Qt5Qml)
+BuildRequires:  pkgconfig(Qt5Quick)
+BuildRequires:  pkgconfig(Qt5Network)
+BuildRequires:  pkgconfig(Qt5Sql)
+BuildRequires:  desktop-file-utils
+
+%description
+Cloudy brings the files on your Nextcloud to Sailfish OS: browse, search,
+upload, download and share. It follows the Nextcloud Android app, rebuilt
+for Sailfish. Not affiliated with Nextcloud GmbH.
+
+# Metadata for SailfishOS:Chum (github.com/sailfishos-chum/main, Metadata.md).
+%if 0%{?_chum}
+Title: Cloudy
+Type: desktop-application
+Categories:
+ - Network
+ - FileTransfer
+ - Utility
+Custom:
+  Repo: https://github.com/huggymann/harbour-cloudy
+PackageIcon: https://github.com/huggymann/harbour-cloudy/raw/main/icons/172x172/harbour-cloudy.png
+AIRating: V
+AINote: Written with Claude (Anthropic) under the maintainer's direction; tested on a phone
+Links:
+  Homepage: https://github.com/huggymann/harbour-cloudy
+  Bugtracker: https://github.com/huggymann/harbour-cloudy/issues
+%endif
+
+%prep
+%setup -q -n %{name}-%{version}
+
+%build
+%qmake5
+%make_build
+
+%install
+%qmake5_install
+strip %{buildroot}%{_bindir}/%{name}
+desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/applications \
+    %{buildroot}%{_datadir}/applications/*.desktop
+
+%files
+%defattr(-,root,root,-)
+%{_bindir}/%{name}
+%{_datadir}/%{name}
+%{_datadir}/applications/%{name}.desktop
+%{_datadir}/icons/hicolor/*/apps/%{name}.png
+
+%changelog
+* Wed Dec 23 2026 Cloudy contributors - 0.1.0-1
+- First version

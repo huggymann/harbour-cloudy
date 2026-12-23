@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The connection to the current account's server: authenticated WebDAV and OCS requests, and the
+// file operations. Credentials go only to URLs below the account's server address: redirects are
+// not followed with them.
+#ifndef CLOUDY_CLIENT_H
+#define CLOUDY_CLIENT_H
+
+#include <functional>
+
+#include <QJSValue>
+#include <QNetworkRequest>
+#include <QObject>
+#include <QQmlNetworkAccessManagerFactory>
+#include <QStringList>
+#include <QVariantMap>
+
+class QIODevice;
+class QNetworkReply;
+
+class Client : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString accountId READ accountId NOTIFY accountChanged)
+    Q_PROPERTY(bool ready READ ready NOTIFY accountChanged)
+    Q_PROPERTY(QString server READ server NOTIFY accountChanged)
+    Q_PROPERTY(QString user READ user NOTIFY accountChanged)
+    Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY infoChanged)
+    Q_PROPERTY(QString color READ color NOTIFY infoChanged)
+    Q_PROPERTY(QString displayName READ displayName NOTIFY infoChanged)
+    Q_PROPERTY(double quotaUsed READ quotaUsed NOTIFY infoChanged)
+    Q_PROPERTY(double quotaTotal READ quotaTotal NOTIFY infoChanged) // <= 0: no limit
+public:
+    using Done = std::function<void(QNetworkReply *)>;
+
+    explicit Client(QObject *parent = nullptr);
+
+    QString accountId() const { return m_accountId; }
+    bool ready() const { return !m_password.isEmpty(); }
+    QString server() const { return m_server; }
+    QString user() const { return m_user; }
+    QVariantMap capabilities() const { return m_capabilities; }
+    QString color() const { return m_color; }
+    QString displayName() const { return m_displayName.isEmpty() ? m_user : m_displayName; }
+    double quotaUsed() const { return m_quotaUsed; }
+    double quotaTotal() const { return m_quotaTotal; }
+
+    // An empty id means nobody is logged in.
+    void setAccount(const QString &id, const QString &server, const QString &user,
+                    const QString &login, const QString &password);
+
+    QString filesRoot() const { return QStringLiteral("/remote.php/dav/files/") + m_user; }
+    QString trashRoot() const { return QStringLiteral("/remote.php/dav/trashbin/") + m_user + QStringLiteral("/trash"); }
+    QUrl davUrl(const QString &decodedPath) const; // e.g. filesRoot() + entry.path
+    QNetworkRequest request(const QUrl &url) const;
+    // Calls done when finished unless `context` or the account is gone by then.
+    QNetworkReply *send(const QByteArray &verb, const QNetworkRequest &request, const QByteArray &body,
+                        QObject *context, Done done);
+    static int status(QNetworkReply *reply);
+    static bool ok(QNetworkReply *reply);
+    static QString errorText(QNetworkReply *reply); // for people; empty when ok
+
+    // From QML: callback(error, data); error is "" on success. Dropped if `page` is destroyed.
+    Q_INVOKABLE void ocs(QObject *page, const QString &method, const QString &path,
+                         const QVariantMap &params, const QJSValue &callback);
+    Q_INVOKABLE void createFolder(QObject *page, const QString &path, const QJSValue &callback);
+    Q_INVOKABLE void createFile(QObject *page, const QString &path, const QString &text, const QJSValue &callback);
+    Q_INVOKABLE void remove(QObject *page, const QString &path, const QJSValue &callback);
+    // Fails instead of replacing something that is already there.
+    Q_INVOKABLE void move(QObject *page, const QString &from, const QString &to, const QJSValue &callback);
+    Q_INVOKABLE void copy(QObject *page, const QString &from, const QString &to, const QJSValue &callback);
+    Q_INVOKABLE void setFavorite(QObject *page, const QString &path, bool on, const QJSValue &callback);
+    // Trash: `path` as in the trash listing. An empty path empties the trash.
+    Q_INVOKABLE void restore(QObject *page, const QString &path, const QJSValue &callback);
+    Q_INVOKABLE void removeFromTrash(QObject *page, const QString &path, const QJSValue &callback);
+    Q_INVOKABLE QString previewUrl(const QString &fileId, const QString &etag, int size, bool crop) const;
+    Q_INVOKABLE QString avatarUrl(const QString &user, int size) const;
+    Q_INVOKABLE void refreshInfo();
+
+signals:
+    void accountChanged();
+    void infoChanged();
+    void folderChanged(const QString &path); // its listing is out of date
+    void unauthorized();                     // the app password was revoked
+
+private:
+    void simple(const QByteArray &verb, const QNetworkRequest &request, const QByteArray &body,
+                QObject *page, const QStringList &folders, const QJSValue &callback);
+    void transfer(const QByteArray &verb, QObject *page, const QString &from, const QString &to,
+                  const QJSValue &callback);
+
+    QString m_accountId, m_server, m_user, m_displayName, m_color;
+    QByteArray m_password; // the Authorization header
+    QVariantMap m_capabilities;
+    double m_quotaUsed = 0;
+    double m_quotaTotal = 0;
+};
+
+// Lets QML's Image load previews and avatars: adds the credentials for the account's server only.
+class ImageNetworkFactory : public QQmlNetworkAccessManagerFactory
+{
+public:
+    QNetworkAccessManager *create(QObject *parent) override;
+    static void setCredentials(const QString &server, const QByteArray &authorization);
+};
+
+#endif

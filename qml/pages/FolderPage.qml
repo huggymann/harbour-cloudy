@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Choose a folder to move or copy to.
+import QtQuick 2.6
+import Sailfish.Silica 1.0
+import harbour.cloudy 1.0
+import "../components"
+
+Page {
+    id: page
+
+    property string path: "/"
+    property bool move
+    property Page first: page // the one that emits picked
+    signal picked(string folder)
+
+    FileModel {
+        id: folders
+        path: page.path
+        foldersOnly: true
+        Component.onCompleted: refresh()
+    }
+    SilicaListView {
+        anchors.fill: parent
+        model: folders
+        header: Column {
+            width: parent.width
+            PageHeader {
+                title: page.move
+                       //% "Move to"
+                       ? qsTrId("cloudy-folder-move")
+                       //% "Copy to"
+                       : qsTrId("cloudy-folder-copy")
+                description: page.path
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                enabled: folders.canCreate
+                //% "Use this folder"
+                text: qsTrId("cloudy-folder-use")
+                onClicked: {
+                    var before = pageStack.previousPage(page.first)
+                    page.first.picked(page.path)
+                    pageStack.pop(before)
+                }
+            }
+            Item { width: 1; height: Theme.paddingLarge }
+        }
+        delegate: ListItem {
+            contentHeight: Theme.itemSizeMedium
+            onClicked: pageStack.push(Qt.resolvedUrl("FolderPage.qml"),
+                                      { path: model.entry.path, move: page.move, first: page.first })
+            FileItem { anchors.fill: parent; entry: model.entry; highlighted: parent.highlighted }
+        }
+        ViewPlaceholder {
+            enabled: folders.count === 0 && !folders.busy
+            text: folders.error
+            //% "No folders in here"
+            hintText: folders.error === "" ? qsTrId("cloudy-folder-empty") : ""
+        }
+        VerticalScrollDecorator {}
+    }
+}

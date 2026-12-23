@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "filemodel.h"
+
+#include <algorithm>
+
+#include <QCollator>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QNetworkReply>
+#include <QSaveFile>
+#include <QStandardPaths>
+
+#include "client.h"
+#include "settings.h"
+
+namespace {
+Client *client = nullptr;
+Settings *settings = nullptr;
+} // namespace
+
+void FileModel::setShared(Client *c, Settings *s)
+{
+    client = c;
+    settings = s;
+}
+
+FileModel::FileModel(QObject *parent)
+    : QAbstractListModel(parent)
+{
+    if (!client)
+        return;
+    connect(client, &Client::folderChanged, this, [this](const QString &folder) {
+        if (m_view == QLatin1String("files") ? folder == m_path
+                                             : (m_view == QLatin1String("trash")) == (folder == QLatin1String("trash")))
+            refresh();
+    });
+    connect(settings, &Settings::sortByChanged, this, &FileModel::apply);
+    connect(settings, &Settings::sortDescendingChanged, this, &FileModel::apply);
+    connect(settings, &Settings::showHiddenChanged, this, &FileModel::apply);
+    connect(settings, &Settings::foldersFirstChanged, this, &FileModel::apply);
+    connect(settings, &Settings::favoritesFirstChanged, this, &FileModel::apply);
+}
+
+int FileModel::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : m_entries.size();
+}
+
+QVariant FileModel::data(const QModelIndex &index, int role) const
+{
+    if (index.row() < 0 || index.row() >= m_entries.size())
+        return QVariant();
+    const FileEntry &e = m_entries.at(index.row());
+    switch (role) {
+    case EntryRole: return e.toMap();
+    case NameRole: return e.name;
+    case SelectedRole: return m_selected.contains(e.path);
+    case DayRole: return e.modified.toLocalTime().date();
+    default: return QVariant();
+    }
+}
+
+QHash<int, QByteArray> FileModel::roleNames() const
+{
+    return {{EntryRole, "entry"}, {NameRole, "name"}, {SelectedRole, "selected"}, {DayRole, "day"}};
+}
+
+bool FileModel::canCreate() const
+{
+    return m_view == QLatin1String("files") && m_folder.permissions.contains(QLatin1String("CK"));
+}
+
+QString FileModel::root() const
+{
+    return m_view == QLatin1String("trash") ? client->trashRoot() : client->filesRoot();
+}
+
+QString FileModel::cacheFile() const
+{
+    const QByteArray key = (client->accountId() + QLatin1Char('\n') + m_view + QLatin1Char('\n') + m_path).toUtf8();
+    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/lists/")
+        + QString::fromLatin1(QCryptographicHash::hash(key, QCryptographicHash::Sha1).toHex());
+}
+
+void FileModel::refresh()
+{
+    if (!client || !client->ready())
+        return;
+    if (m_reply) {
+        disconnect(m_reply, nullptr, this, nullptr);
+        m_reply->abort();
+        m_reply = nullptr;
+    }
+    const bool search = m_view == QLatin1String("search");
+    if (search && m_query.trimmed().isEmpty()) {
+        m_all.clear();
+        m_shown.clear();
+        m_loaded = false;
+        apply();
+        emit stateChanged();
+        return;
+    }
+    if (!m_loaded && !search) {
+        QFile cached(cacheFile());
+        if (cached.open(QIODevice::ReadOnly))
+            accept(cached.readAll(), true);
+    }
+
+    QByteArray verb = "PROPFIND";
+    QByteArray body = Dav::propfindBody();
+    QNetworkRequest request;
+    if (m_view == QLatin1String("files")) {
+        request = client->request(client->davUrl(root() + m_path));
+    } else if (m_view == QLatin1String("trash")) {
+        request = client->request(client->davUrl(root() + QLatin1Char('/')));
+        body = Dav::trashBody();
+    } else if (m_view == QLatin1String("favorites")) {
+        request = client->request(client->davUrl(root() + QLatin1Char('/')));
+        verb = "REPORT";
+        body = Dav::favoritesBody();
+    } else {
+        request = client->request(client->davUrl(QStringLiteral("/remote.php/dav/")));
+        verb = "SEARCH";
+        body = Dav::searchBody(client->user(), m_view, m_query.trimmed(),
+                               m_view == QLatin1String("media") ? 1000 : 100);
+        request.setRawHeader("Content-Type", "text/xml; charset=utf-8");
+    }
+    if (verb == "PROPFIND")
+        request.setRawHeader("Depth", "1");
+
+    m_error.clear();
+    QNetworkReply *reply = client->send(verb, request, body, this, [this, search](QNetworkReply *r) {
+        if (r != m_reply)
+            return; // a newer request took over
+        m_reply = nullptr;
+        m_error = Client::errorText(r);
+        if (m_error.isEmpty()) {
+            const QByteArray xml = r->readAll();
+            accept(xml, false);
+            if (m_error.isEmpty() && !search) {
+                QDir().mkpath(QFileInfo(cacheFile()).path());
+                QSaveFile file(cacheFile());
+                if (file.open(QIODevice::WriteOnly) && file.write(xml) == xml.size())
+                    file.commit();
+            }
+        }
+        emit stateChanged();
+    });
+    m_reply = reply;
+    emit stateChanged();
+}
+
+void FileModel::accept(const QByteArray &xml, bool fromCache)
+{
+    if (m_loaded && xml == m_shown)
+        return;
+    bool ok = false;
+    QList<FileEntry> entries = Dav::parse(xml, root(), &ok);
+    if (!ok) {
+        if (!fromCache) {
+            //% "The server's answer could not be read"
+            m_error = qtTrId("cloudy-err-answer");
+        }
+        return;
+    }
+    const QString self = m_view == QLatin1String("files") ? m_path : QStringLiteral("/");
+    for (int i = entries.size() - 1; i >= 0; --i) {
+        if (entries.at(i).path == self)
+            m_folder = entries.takeAt(i);
+    }
+    m_all = entries;
+    m_shown = xml;
+    m_loaded = true;
+    apply();
+    emit stateChanged();
+}
+
+void FileModel::sort(QList<FileEntry> &entries, const QString &by, bool descending, bool foldersFirst,
+                     bool favoritesFirst)
+{
+    QCollator collator;
+    collator.setNumericMode(true); // "2" before "10"
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    std::stable_sort(entries.begin(), entries.end(), [&](const FileEntry &a, const FileEntry &b) {
+        if (favoritesFirst && a.favorite != b.favorite)
+            return a.favorite;
+        if (foldersFirst && a.isDir != b.isDir)
+            return a.isDir;
+        if (by == QLatin1String("date") && a.modified != b.modified)
+            return descending ? a.modified > b.modified : a.modified < b.modified;
+        if (by == QLatin1String("size") && a.size != b.size)
+            return descending ? a.size > b.size : a.size < b.size;
+        const int c = collator.compare(a.name, b.name);
+        return descending ? c > 0 : c < 0;
+    });
+}
+
+void FileModel::apply()
+{
+    QList<FileEntry> entries;
+    QSet<QString> present;
+    for (const FileEntry &e : m_all) {
+        if ((m_foldersOnly && !e.isDir) || (!settings->showHidden() && e.name.startsWith(QLatin1Char('.'))))
+            continue;
+        entries.append(e);
+        present.insert(e.path);
+    }
+    if (m_view == QLatin1String("files") || m_view == QLatin1String("favorites"))
+        sort(entries, settings->sortBy(), settings->sortDescending(), settings->foldersFirst(),
+             settings->favoritesFirst() && m_view == QLatin1String("files"));
+    else // the views ordered by time
+        sort(entries, QStringLiteral("date"), true, false, false);
+    beginResetModel();
+    m_entries = entries;
+    m_selected.intersect(present);
+    endResetModel();
+    emit countChanged();
+    emit selectionChanged();
+}
+
+QVariantMap FileModel::get(int row) const
+{
+    return row >= 0 && row < m_entries.size() ? m_entries.at(row).toMap() : QVariantMap();
+}
+
+void FileModel::toggleSelected(int row)
+{
+    if (row < 0 || row >= m_entries.size())
+        return;
+    const QString path = m_entries.at(row).path;
+    if (!m_selected.remove(path))
+        m_selected.insert(path);
+    emit dataChanged(index(row), index(row), {SelectedRole});
+    emit selectionChanged();
+}
+
+void FileModel::selectAll()
+{
+    for (const FileEntry &e : m_entries)
+        m_selected.insert(e.path);
+    if (!m_entries.isEmpty())
+        emit dataChanged(index(0), index(m_entries.size() - 1), {SelectedRole});
+    emit selectionChanged();
+}
+
+void FileModel::clearSelection()
+{
+    m_selected.clear();
+    if (!m_entries.isEmpty())
+        emit dataChanged(index(0), index(m_entries.size() - 1), {SelectedRole});
+    emit selectionChanged();
+}
+
+QVariantList FileModel::selection() const
+{
+    QVariantList list;
+    for (const FileEntry &e : m_entries) {
+        if (m_selected.contains(e.path))
+            list.append(e.toMap());
+    }
+    return list;
+}

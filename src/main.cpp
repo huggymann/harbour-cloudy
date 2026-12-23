@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QGuiApplication>
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QQuickView>
+#include <QScopedPointer>
+#include <QtQml>
+
+#include <sailfishapp.h>
+
+#include "accounts.h"
+#include "client.h"
+#include "filemodel.h"
+#include "network.h"
+#include "settings.h"
+
+namespace {
+// Settings → Language: set the locale before SailfishApp loads the translations for it.
+void applyLanguage()
+{
+    const QString lang = QSettings(Settings::filePath(), QSettings::IniFormat)
+                             .value(QStringLiteral("ui/language")).toString();
+    const QByteArray locale = lang == QLatin1String("de") ? "de_DE.UTF-8"
+        : lang == QLatin1String("en") ? "en_GB.UTF-8" : "";
+    if (!locale.isEmpty()) {
+        qputenv("LANG", locale);
+        qputenv("LC_ALL", locale);
+    }
+}
+} // namespace
+
+int main(int argc, char *argv[])
+{
+    applyLanguage();
+    QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
+    // Must match the .desktop's X-Sailjail section: Sailjail only lets the app write there.
+    app->setOrganizationName(QStringLiteral("org.cloudy"));
+    app->setApplicationName(QStringLiteral("harbour-cloudy"));
+    app->setApplicationVersion(QStringLiteral(APP_VERSION));
+
+    Settings settings;
+    Network network;
+    Client client;
+    Accounts accounts(&client, &settings);
+    FileModel::setShared(&client, &settings);
+    qmlRegisterType<FileModel>("harbour.cloudy", 1, 0, "FileModel");
+
+    ImageNetworkFactory images; // outlives the view
+    QScopedPointer<QQuickView> view(SailfishApp::createView());
+    view->engine()->setNetworkAccessManagerFactory(&images);
+    QQmlContext *ctx = view->rootContext();
+    ctx->setContextProperty(QStringLiteral("settings"), &settings);
+    ctx->setContextProperty(QStringLiteral("network"), &network);
+    ctx->setContextProperty(QStringLiteral("cloud"), &client);
+    ctx->setContextProperty(QStringLiteral("accounts"), &accounts);
+    ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
+    // Development aids for testing on a phone over SSH (docs/testing.md); nothing unless set.
+    ctx->setContextProperty(QStringLiteral("devPage"), QString::fromUtf8(qgetenv("CLOUDY_PAGE")));
+    const QStringList login = QString::fromUtf8(qgetenv("CLOUDY_LOGIN")).split(QLatin1Char(' '));
+    qunsetenv("CLOUDY_LOGIN");
+    view->setSource(SailfishApp::pathToMainQml());
+    view->show();
+    accounts.start();
+    if (login.size() == 3) // server, user, app password
+        accounts.loginWithPassword(login.at(0), login.at(1), login.at(2));
+    return app->exec();
+}

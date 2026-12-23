@@ -1,0 +1,337 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "accounts.h"
+
+#include <QCryptographicHash>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+
+#include "client.h"
+#include "http.h"
+#include "secretstore.h"
+#include "settings.h"
+
+namespace {
+
+QUrl parseAddress(const QString &address)
+{
+    QString s = address.trimmed();
+    if (!s.contains(QLatin1String("://")))
+        s.prepend(QLatin1String("https://"));
+    while (s.endsWith(QLatin1Char('/')))
+        s.chop(1);
+    if (s.endsWith(QLatin1String("/index.php")))
+        s.chop(10);
+    QUrl url(s);
+    url.setUserInfo(QString());
+    url.setQuery(QString());
+    url.setFragment(QString());
+    return url;
+}
+
+bool usable(const QUrl &url)
+{
+    return url.isValid() && !url.host().isEmpty()
+        && (url.scheme() == QLatin1String("https") || url.scheme() == QLatin1String("http"));
+}
+
+QVariantMap find(const QVariantList &list, const QString &id)
+{
+    for (const QVariant &a : list) {
+        if (a.toMap().value(QStringLiteral("id")).toString() == id)
+            return a.toMap();
+    }
+    return QVariantMap();
+}
+
+} // namespace
+
+Accounts::Accounts(Client *client, Settings *settings, QObject *parent)
+    : QObject(parent)
+    , m_client(client)
+    , m_settings(settings)
+    , m_secrets(new SecretStore(this))
+{
+    const QByteArray json = settings->store().value(QStringLiteral("accounts/list")).toByteArray();
+    m_list = QJsonDocument::fromJson(json).toVariant().toList();
+    m_current = settings->store().value(QStringLiteral("accounts/current")).toString();
+    if (find(m_list, m_current).isEmpty())
+        m_current = m_list.isEmpty() ? QString() : m_list.first().toMap().value(QStringLiteral("id")).toString();
+
+    m_pollTimer.setInterval(2000);
+    m_pollTimer.setSingleShot(true);
+    connect(&m_pollTimer, &QTimer::timeout, this, &Accounts::poll);
+
+    connect(m_secrets, &SecretStore::loaded, this, [this](const QString &id, const QByteArray &data, const QString &) {
+        if (id != m_current)
+            return;
+        const QVariantMap account = find(m_list, id);
+        const QJsonObject secret = QJsonDocument::fromJson(data).object();
+        const QString password = secret.value(QStringLiteral("password")).toString();
+        m_client->setAccount(id, account.value(QStringLiteral("server")).toString(),
+                             account.value(QStringLiteral("user")).toString(),
+                             secret.value(QStringLiteral("login")).toString(), password);
+        setState(password.isEmpty() ? QStringLiteral("locked") : QStringLiteral("ready"));
+    });
+    connect(m_secrets, &SecretStore::saved, this, [this](const QString &id, bool ok) {
+        if (m_pending.isEmpty() || id != m_pending.value(QStringLiteral("id")).toString())
+            return;
+        const QVariantMap account = m_pending;
+        const QString password = m_pendingPassword;
+        m_pending.clear();
+        m_pendingPassword.clear();
+        if (!ok) {
+            //% "Sailfish could not store the password safely, so you were not logged in"
+            setLogin(QString(), qtTrId("cloudy-login-secrets"));
+            return;
+        }
+        for (int i = m_list.size() - 1; i >= 0; --i) { // logging in again replaces the account
+            if (m_list.at(i).toMap().value(QStringLiteral("id")) == id)
+                m_list.removeAt(i);
+        }
+        m_list.append(account);
+        m_current = id;
+        store();
+        m_client->setAccount(id, account.value(QStringLiteral("server")).toString(),
+                             account.value(QStringLiteral("user")).toString(), m_pendingLogin, password);
+        setLogin(QString());
+        if (m_state == QLatin1String("ready"))
+            emit loggedIn(); // a further account; otherwise the change of state says it
+        else
+            setState(QStringLiteral("ready"));
+    });
+    connect(m_client, &Client::unauthorized, this, [this]() { setState(QStringLiteral("locked")); });
+}
+
+void Accounts::start()
+{
+    if (m_current.isEmpty())
+        setState(QStringLiteral("none"));
+    else
+        m_secrets->load(m_current);
+}
+
+void Accounts::setState(const QString &state)
+{
+    if (state == m_state)
+        return;
+    m_state = state;
+    emit stateChanged();
+}
+
+void Accounts::setLogin(const QString &state, const QString &error)
+{
+    m_loginState = state;
+    m_loginError = error;
+    emit loginChanged();
+}
+
+void Accounts::store()
+{
+    m_settings->store().setValue(QStringLiteral("accounts/list"),
+                                 QJsonDocument::fromVariant(m_list).toJson(QJsonDocument::Compact));
+    m_settings->store().setValue(QStringLiteral("accounts/current"), m_current);
+    m_settings->store().sync();
+    emit changed();
+}
+
+bool Accounts::isPlainHttp(const QString &address)
+{
+    return address.trimmed().startsWith(QLatin1String("http://"), Qt::CaseInsensitive);
+}
+
+void Accounts::findServer(const QUrl &base, int redirects, std::function<void(const QString &)> found)
+{
+    const int attempt = m_attempt;
+    QNetworkRequest r(QUrl(base.toString() + QStringLiteral("/status.php")));
+    r.setRawHeader("User-Agent", Http::userAgent().toUtf8());
+    QNetworkReply *reply = Http::manager()->get(r);
+    Http::setTimeout(reply, 20000);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, base, redirects, found, attempt]() {
+        reply->deleteLater();
+        if (attempt != m_attempt)
+            return;
+        QUrl target = reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl();
+        if (!target.isEmpty() && redirects > 0) {
+            target = reply->url().resolved(target);
+            QString path = target.path();
+            const bool downgrade = base.scheme() == QLatin1String("https") && target.scheme() != base.scheme();
+            if (!downgrade && usable(target) && path.endsWith(QLatin1String("/status.php"))) {
+                path.chop(11);
+                target.setPath(path);
+                target.setQuery(QString());
+                findServer(target, redirects - 1, found);
+                return;
+            }
+        }
+        const QJsonObject status = QJsonDocument::fromJson(reply->readAll()).object();
+        if (status.value(QStringLiteral("installed")).toBool()) {
+            found(base.toString());
+            return;
+        }
+        const QString error = Client::errorText(reply);
+        //% "There is no Nextcloud at this address"
+        setLogin(QString(), Client::status(reply) && Client::status(reply) != 503
+                                ? qtTrId("cloudy-login-noserver") : error);
+    });
+}
+
+void Accounts::login(const QString &address)
+{
+    cancelLogin();
+    const QUrl url = parseAddress(address);
+    if (!usable(url)) {
+        //% "This is not a server address"
+        setLogin(QString(), qtTrId("cloudy-login-address"));
+        return;
+    }
+    setLogin(QStringLiteral("connecting"));
+    findServer(url, 5, [this](const QString &server) {
+        m_server = server;
+        const int attempt = m_attempt;
+        QNetworkRequest r(QUrl(server + QStringLiteral("/index.php/login/v2")));
+        // Shown in the server's list of devices.
+        r.setRawHeader("User-Agent", Http::userAgent().toUtf8());
+        r.setRawHeader("Content-Type", "application/x-www-form-urlencoded");
+        QNetworkReply *reply = Http::manager()->post(r, QByteArray());
+        Http::setTimeout(reply, 20000);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, attempt]() {
+            reply->deleteLater();
+            if (attempt != m_attempt)
+                return;
+            const QJsonObject o = QJsonDocument::fromJson(reply->readAll()).object();
+            const QJsonObject p = o.value(QStringLiteral("poll")).toObject();
+            const QUrl page(o.value(QStringLiteral("login")).toString());
+            m_pollUrl = QUrl(p.value(QStringLiteral("endpoint")).toString());
+            m_pollToken = p.value(QStringLiteral("token")).toString().toLatin1();
+            // The app password comes from there: never over HTTP if the server was reached by HTTPS.
+            const bool secure = !m_server.startsWith(QLatin1String("https:"))
+                || (m_pollUrl.scheme() == QLatin1String("https") && page.scheme() == QLatin1String("https"));
+            if (!Client::ok(reply) || !usable(page) || !usable(m_pollUrl) || m_pollToken.isEmpty() || !secure) {
+                //% "This server can't log in through the browser. Use an app password instead"
+                setLogin(QString(), qtTrId("cloudy-login-noflow"));
+                return;
+            }
+            setLogin(QStringLiteral("browser"));
+            emit openBrowser(page);
+            m_pollTimer.start();
+        });
+    });
+}
+
+void Accounts::poll()
+{
+    const int attempt = m_attempt;
+    QNetworkRequest r(m_pollUrl);
+    r.setRawHeader("User-Agent", Http::userAgent().toUtf8());
+    r.setRawHeader("Content-Type", "application/x-www-form-urlencoded");
+    QNetworkReply *reply = Http::manager()->post(r, "token=" + QUrl::toPercentEncoding(QString::fromLatin1(m_pollToken)));
+    Http::setTimeout(reply, 20000);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, attempt]() {
+        reply->deleteLater();
+        if (attempt != m_attempt)
+            return;
+        if (!Client::ok(reply)) { // 404 until the user has confirmed; network gaps are normal too
+            m_pollTimer.start();
+            return;
+        }
+        const QJsonObject o = QJsonDocument::fromJson(reply->readAll()).object();
+        verify(m_server, o.value(QStringLiteral("loginName")).toString(),
+               o.value(QStringLiteral("appPassword")).toString());
+    });
+}
+
+void Accounts::loginWithPassword(const QString &address, const QString &user, const QString &password)
+{
+    cancelLogin();
+    const QUrl url = parseAddress(address);
+    if (!usable(url)) {
+        setLogin(QString(), qtTrId("cloudy-login-address"));
+        return;
+    }
+    setLogin(QStringLiteral("connecting"));
+    findServer(url, 5, [this, user, password](const QString &server) { verify(server, user.trimmed(), password); });
+}
+
+void Accounts::verify(const QString &server, const QString &login, const QString &password)
+{
+    setLogin(QStringLiteral("saving"));
+    const int attempt = m_attempt;
+    // The login name may be an e-mail address; files are below the user id.
+    QNetworkRequest r(QUrl(server + QStringLiteral("/ocs/v2.php/cloud/user?format=json")));
+    r.setRawHeader("User-Agent", Http::userAgent().toUtf8());
+    r.setRawHeader("OCS-APIRequest", "true");
+    r.setRawHeader("Authorization", "Basic " + (login + QLatin1Char(':') + password).toUtf8().toBase64());
+    r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    QNetworkReply *reply = Http::manager()->get(r);
+    Http::setTimeout(reply, 20000);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, attempt, server, login, password]() {
+        reply->deleteLater();
+        if (attempt != m_attempt)
+            return;
+        const QJsonObject data = QJsonDocument::fromJson(reply->readAll()).object()
+            .value(QStringLiteral("ocs")).toObject().value(QStringLiteral("data")).toObject();
+        const QString user = data.value(QStringLiteral("id")).toString();
+        if (!Client::ok(reply) || user.isEmpty()) {
+            //% "User name or app password is wrong"
+            setLogin(QString(), Client::status(reply) == 401 ? qtTrId("cloudy-login-wrong") : Client::errorText(reply));
+            return;
+        }
+        const QByteArray key = (server + QLatin1Char('\n') + user).toUtf8();
+        const QString id = QLatin1Char('a')
+            + QString::fromLatin1(QCryptographicHash::hash(key, QCryptographicHash::Sha1).toHex().left(16));
+        const QString name = data.value(QStringLiteral("displayname")).toString();
+        m_pending = {{QStringLiteral("id"), id}, {QStringLiteral("server"), server},
+                     {QStringLiteral("user"), user}, {QStringLiteral("name"), name.isEmpty() ? user : name}};
+        m_pendingLogin = login;
+        m_pendingPassword = password;
+        m_secrets->save(id, QJsonDocument(QJsonObject{{QStringLiteral("login"), login},
+                                                      {QStringLiteral("password"), password}})
+                                .toJson(QJsonDocument::Compact));
+    });
+}
+
+void Accounts::cancelLogin()
+{
+    ++m_attempt;
+    m_pollTimer.stop();
+    m_pollToken.clear();
+    setLogin(QString());
+}
+
+void Accounts::use(const QString &id)
+{
+    if (id == m_current || find(m_list, id).isEmpty())
+        return;
+    m_current = id;
+    store();
+    setState(QStringLiteral("starting"));
+    m_client->setAccount(QString(), QString(), QString(), QString(), QString());
+    m_secrets->load(id);
+}
+
+void Accounts::remove(const QString &id)
+{
+    if (id == m_current && m_client->ready()) {
+        // Not through Client::send: its answer would come after the account is gone.
+        QNetworkReply *reply = Http::manager()->deleteResource(
+            m_client->request(QUrl(m_client->server() + QStringLiteral("/ocs/v2.php/core/apppassword"))));
+        connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    }
+    m_secrets->clear(id);
+    for (int i = m_list.size() - 1; i >= 0; --i) {
+        if (m_list.at(i).toMap().value(QStringLiteral("id")) == id)
+            m_list.removeAt(i);
+    }
+    if (id == m_current) {
+        m_current = m_list.isEmpty() ? QString() : m_list.first().toMap().value(QStringLiteral("id")).toString();
+        m_client->setAccount(QString(), QString(), QString(), QString(), QString());
+        setState(QStringLiteral("starting"));
+        store();
+        start();
+    } else {
+        store();
+    }
+}

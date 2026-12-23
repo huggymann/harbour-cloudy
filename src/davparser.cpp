@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "davparser.h"
+
+#include <QLocale>
+#include <QUrl>
+#include <QXmlStreamReader>
+
+QVariantMap FileEntry::toMap() const
+{
+    QVariantMap m;
+    m.insert(QStringLiteral("path"), path);
+    m.insert(QStringLiteral("name"), name);
+    m.insert(QStringLiteral("isDir"), isDir);
+    m.insert(QStringLiteral("size"), size);
+    m.insert(QStringLiteral("modified"), modified);
+    m.insert(QStringLiteral("etag"), etag);
+    m.insert(QStringLiteral("mime"), mime);
+    m.insert(QStringLiteral("fileId"), fileId);
+    m.insert(QStringLiteral("permissions"), permissions);
+    m.insert(QStringLiteral("owner"), owner);
+    m.insert(QStringLiteral("favorite"), favorite);
+    m.insert(QStringLiteral("shared"), shared);
+    m.insert(QStringLiteral("hasPreview"), hasPreview);
+    m.insert(QStringLiteral("encrypted"), encrypted);
+    m.insert(QStringLiteral("locked"), locked);
+    m.insert(QStringLiteral("unreadComments"), unreadComments);
+    m.insert(QStringLiteral("originalPath"), originalPath);
+    return m;
+}
+
+namespace Dav {
+namespace {
+
+const char Props[] =
+    "<d:getlastmodified/><d:getetag/><d:getcontenttype/><d:getcontentlength/><d:resourcetype/>"
+    "<oc:fileid/><oc:permissions/><oc:size/><oc:favorite/><oc:share-types/>"
+    "<oc:owner-display-name/><oc:comments-unread/><nc:has-preview/><nc:is-encrypted/><nc:lock/>";
+const char Namespaces[] =
+    " xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\"";
+
+QDateTime httpDate(const QString &text)
+{
+    QDateTime t = QLocale::c().toDateTime(text.trimmed(), QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'"));
+    t.setTimeSpec(Qt::UTC);
+    return t;
+}
+
+void readProp(QXmlStreamReader &xml, FileEntry &e)
+{
+    const QString tag = xml.name().toString();
+    if (tag == QLatin1String("resourcetype") || tag == QLatin1String("share-types")) {
+        while (xml.readNextStartElement()) {
+            if (tag == QLatin1String("share-types"))
+                e.shared = true;
+            else if (xml.name() == QLatin1String("collection"))
+                e.isDir = true;
+            xml.skipCurrentElement();
+        }
+        return;
+    }
+    const QString text = xml.readElementText(QXmlStreamReader::SkipChildElements);
+    const bool on = text == QLatin1String("1") || text == QLatin1String("true");
+    if (tag == QLatin1String("getlastmodified"))
+        e.modified = httpDate(text);
+    else if (tag == QLatin1String("getetag"))
+        e.etag = text;
+    else if (tag == QLatin1String("getcontenttype"))
+        e.mime = text;
+    else if (tag == QLatin1String("size") || (tag == QLatin1String("getcontentlength") && !e.size))
+        e.size = text.toLongLong();
+    else if (tag == QLatin1String("fileid"))
+        e.fileId = text;
+    else if (tag == QLatin1String("permissions"))
+        e.permissions = text;
+    else if (tag == QLatin1String("favorite"))
+        e.favorite = on;
+    else if (tag == QLatin1String("owner-display-name"))
+        e.owner = text;
+    else if (tag == QLatin1String("comments-unread"))
+        e.unreadComments = text.toInt();
+    else if (tag == QLatin1String("has-preview"))
+        e.hasPreview = on;
+    else if (tag == QLatin1String("is-encrypted"))
+        e.encrypted = on;
+    else if (tag == QLatin1String("lock"))
+        e.locked = on;
+    else if (tag == QLatin1String("trashbin-filename"))
+        e.name = text;
+    else if (tag == QLatin1String("trashbin-original-location"))
+        e.originalPath = QLatin1Char('/') + text;
+    else if (tag == QLatin1String("trashbin-deletion-time"))
+        e.modified = QDateTime::fromMSecsSinceEpoch(text.toLongLong() * 1000, Qt::UTC);
+}
+
+} // namespace
+
+QList<FileEntry> parse(const QByteArray &data, const QString &root, bool *ok)
+{
+    QList<FileEntry> entries;
+    QXmlStreamReader xml(data);
+    bool valid = xml.readNextStartElement() && xml.name() == QLatin1String("multistatus");
+    while (valid && xml.readNextStartElement()) {
+        if (xml.name() != QLatin1String("response")) {
+            xml.skipCurrentElement();
+            continue;
+        }
+        FileEntry e;
+        QString href;
+        while (xml.readNextStartElement()) {
+            if (xml.name() == QLatin1String("href")) {
+                href = QString::fromUtf8(QByteArray::fromPercentEncoding(xml.readElementText().toLatin1()));
+            } else if (xml.name() == QLatin1String("propstat")) {
+                // Properties the server doesn't have come empty in a 404 propstat after the 200 one.
+                FileEntry candidate = e;
+                bool found = false;
+                while (xml.readNextStartElement()) {
+                    if (xml.name() == QLatin1String("prop")) {
+                        while (xml.readNextStartElement())
+                            readProp(xml, candidate);
+                    } else if (xml.name() == QLatin1String("status")) {
+                        found = xml.readElementText().contains(QLatin1String(" 200"));
+                    } else {
+                        xml.skipCurrentElement();
+                    }
+                }
+                if (found)
+                    e = candidate;
+            } else {
+                xml.skipCurrentElement();
+            }
+        }
+        const int at = href.indexOf(root + QLatin1Char('/'));
+        if (at < 0 && !href.endsWith(root))
+            continue;
+        QString path = at < 0 ? QString() : href.mid(at + root.size());
+        while (path.endsWith(QLatin1Char('/')))
+            path.chop(1);
+        e.path = path.isEmpty() ? QStringLiteral("/") : path;
+        if (e.name.isEmpty())
+            e.name = path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
+        entries.append(e);
+    }
+    valid = valid && !xml.hasError();
+    if (ok)
+        *ok = valid;
+    return valid ? entries : QList<FileEntry>();
+}
+
+QByteArray encodePath(const QString &path)
+{
+    return QUrl::toPercentEncoding(path, "/");
+}
+
+QString parentPath(const QString &path)
+{
+    const int slash = path.lastIndexOf(QLatin1Char('/'));
+    return slash <= 0 ? QStringLiteral("/") : path.left(slash);
+}
+
+QString joinPath(const QString &folder, const QString &name)
+{
+    return folder.endsWith(QLatin1Char('/')) ? folder + name : folder + QLatin1Char('/') + name;
+}
+
+QString xmlEscape(const QString &text)
+{
+    return text.toHtmlEscaped();
+}
+
+QString likeEscape(const QString &text)
+{
+    QString s = text;
+    s.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
+    s.replace(QLatin1Char('%'), QLatin1String("\\%"));
+    s.replace(QLatin1Char('_'), QLatin1String("\\_"));
+    return s;
+}
+
+QByteArray propfindBody()
+{
+    return QByteArray("<?xml version=\"1.0\"?><d:propfind") + Namespaces + "><d:prop>" + Props
+        + "</d:prop></d:propfind>";
+}
+
+QByteArray trashBody()
+{
+    return QByteArray("<?xml version=\"1.0\"?><d:propfind") + Namespaces
+        + "><d:prop><d:getcontenttype/><d:getcontentlength/><d:resourcetype/><oc:fileid/><oc:size/>"
+          "<nc:has-preview/><nc:trashbin-filename/><nc:trashbin-original-location/>"
+          "<nc:trashbin-deletion-time/></d:prop></d:propfind>";
+}
+
+QByteArray favoritesBody()
+{
+    return QByteArray("<?xml version=\"1.0\"?><oc:filter-files") + Namespaces + "><d:prop>" + Props
+        + "</d:prop><oc:filter-rules><oc:favorite>1</oc:favorite></oc:filter-rules></oc:filter-files>";
+}
+
+QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit)
+{
+    const auto like = [](const char *prop, const QString &pattern) {
+        return QStringLiteral("<d:like><d:prop><d:%1/></d:prop><d:literal>%2</d:literal></d:like>")
+            .arg(QLatin1String(prop), xmlEscape(pattern));
+    };
+    QString where;
+    if (kind == QLatin1String("media")) {
+        where = QStringLiteral("<d:or>") + like("getcontenttype", QStringLiteral("image/%"))
+            + like("getcontenttype", QStringLiteral("video/%")) + QStringLiteral("</d:or>");
+    } else if (kind == QLatin1String("recent")) {
+        // Files only: a folder's date changes with everything inside it.
+        where = QStringLiteral("<d:not><d:is-collection/></d:not>");
+    } else {
+        where = like("displayname", QLatin1Char('%') + likeEscape(text) + QLatin1Char('%'));
+    }
+    return QByteArray("<?xml version=\"1.0\"?><d:searchrequest") + Namespaces
+        + "><d:basicsearch><d:select><d:prop>" + Props
+        + "</d:prop></d:select><d:from><d:scope><d:href>/files/" + xmlEscape(user).toUtf8()
+        + "</d:href><d:depth>infinity</d:depth></d:scope></d:from><d:where>" + where.toUtf8()
+        + "</d:where><d:orderby><d:order><d:prop><d:getlastmodified/></d:prop><d:descending/></d:order>"
+          "</d:orderby><d:limit><d:nresults>" + QByteArray::number(limit)
+        + "</d:nresults></d:limit></d:basicsearch></d:searchrequest>";
+}
+
+} // namespace Dav

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-cloudy
+Exec=harbour-cloudy
+Name=Cloudy
+Comment=Files on your Nextcloud
+Comment[de]=Dateien in deiner Nextcloud
+
+[X-Sailjail]
+Permissions=Internet;Secrets;UserDirs;RemovableMedia;Audio;MediaIndexing
+OrganizationName=org.cloudy
+ApplicationName=harbour-cloudy

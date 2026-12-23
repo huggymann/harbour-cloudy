@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# On every push and pull request that changes more than Markdown files: the unit tests
+# (scripts/test.sh) and the RPMs for all three architectures, each through the Jolla Store's
+# validator and scripts/check-package.sh. Everything runs in the Sailfish platform SDK image,
+# pinned by digest (scripts/sdk-image.sh). The release workflow calls this as its gate.
+name: CI
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Called from Release, github.workflow is "Release": a release run is never cancelled.
+  cancel-in-progress: ${{ github.workflow == 'CI' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit tests (Qt Test, in the SDK)
+        run: scripts/test.sh
+      - name: Release version is consistent
+        run: scripts/release-version.sh
+
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, armv7hl, i486]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: scripts/sdk-build.sh ${{ matrix.arch }}
+      - name: Harbour validation
+        run: scripts/validate-rpm.sh RPMS/harbour-cloudy-[0-9]*-1.${{ matrix.arch }}.rpm
+      - name: Look inside the package
+        run: scripts/check-package.sh RPMS/harbour-cloudy-[0-9]*-1.${{ matrix.arch }}.rpm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpm-${{ matrix.arch }}
+          path: RPMS/harbour-cloudy-[0-9]*-1.${{ matrix.arch }}.rpm
+          if-no-files-found: error
+          retention-days: 14

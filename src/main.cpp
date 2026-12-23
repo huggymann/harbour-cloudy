@@ -13,6 +13,7 @@
 #include "filemodel.h"
 #include "network.h"
 #include "settings.h"
+#include "transfers.h"
 
 namespace {
 // Settings → Language: set the locale before SailfishApp loads the translations for it.
@@ -43,6 +44,7 @@ int main(int argc, char *argv[])
     Client client;
     Accounts accounts(&client, &settings);
     FileModel::setShared(&client, &settings);
+    Transfers transfers(&client, &settings, &network);
     qmlRegisterType<FileModel>("harbour.cloudy", 1, 0, "FileModel");
 
     ImageNetworkFactory images; // outlives the view
@@ -53,6 +55,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("network"), &network);
     ctx->setContextProperty(QStringLiteral("cloud"), &client);
     ctx->setContextProperty(QStringLiteral("accounts"), &accounts);
+    ctx->setContextProperty(QStringLiteral("transfers"), &transfers);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     // Development aids for testing on a phone over SSH (docs/testing.md); nothing unless set.
     ctx->setContextProperty(QStringLiteral("devPage"), QString::fromUtf8(qgetenv("CLOUDY_PAGE")));

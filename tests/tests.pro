@@ -8,3 +8,4 @@ QT += testlib network qml sql
 DEFINES += APP_VERSION=\\\"test\\\"
 include(../src/core.pri)
 SOURCES += tst_cloudy.cpp
+HEADERS += tst_server.h

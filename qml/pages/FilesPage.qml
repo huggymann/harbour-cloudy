@@ -2,6 +2,7 @@
 // A folder, or one of the views across folders (favourites, recent, media).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Sailfish.Pickers 1.0
 import harbour.cloudy 1.0
 import "../components"
 
@@ -23,8 +24,19 @@ Page {
             else
                 pageStack.push(Qt.resolvedUrl("FilesPage.qml"), { path: entry.path, title: entry.name })
         } else {
-            pageStack.push(Qt.resolvedUrl("DetailsPage.qml"), { entry: entry })
+            var all = []
+            for (var i = 0; i < files.count; ++i)
+                all.push(files.get(i))
+            app.view(entry, all)
         }
+    }
+    function pick(picker) {
+        var folder = path
+        var dialog = pageStack.push(picker)
+        dialog.accepted.connect(function() {
+            for (var i = 0; i < dialog.selectedContent.count; ++i)
+                transfers.upload(dialog.selectedContent.get(i).url, folder)
+        })
     }
     function askName(title, text, accepted) {
         var dialog = pageStack.push(Qt.resolvedUrl("NameDialog.qml"), { title: title, name: text })
@@ -83,6 +95,12 @@ Page {
                 })
             }
             MenuItem {
+                visible: files.canCreate
+                //% "Upload"
+                text: qsTrId("cloudy-files-upload")
+                onClicked: pageStack.push(uploadKinds)
+            }
+            MenuItem {
                 visible: files.count > 0
                 //% "Select"
                 text: qsTrId("cloudy-files-select")
@@ -136,6 +154,12 @@ Page {
                         onClicked: cloud.setFavorite(page, model.entry.path, !model.entry.favorite, app.report)
                     }
                     MenuItem {
+                        //% "Share"
+                        text: qsTrId("cloudy-files-share")
+                        visible: model.entry.permissions.indexOf("R") >= 0
+                        onClicked: pageStack.push(Qt.resolvedUrl("SharePage.qml"), { entry: model.entry })
+                    }
+                    MenuItem {
                         //% "Details"
                         text: qsTrId("cloudy-files-details")
                         onClicked: pageStack.push(Qt.resolvedUrl("DetailsPage.qml"), { entry: model.entry })
@@ -174,6 +198,35 @@ Page {
         VerticalScrollDecorator {}
     }
 
+    Component {
+        id: uploadKinds
+        Page {
+            Column {
+                width: parent.width
+                PageHeader { title: qsTrId("cloudy-files-upload"); description: page.path }
+                Repeater {
+                    model: [
+                        //% "Photos"
+                        { icon: "image", text: qsTrId("cloudy-upload-photos"), picker: "Sailfish.Pickers.MultiImagePickerDialog" },
+                        //% "Videos"
+                        { icon: "video", text: qsTrId("cloudy-upload-videos"), picker: "Sailfish.Pickers.MultiVideoPickerDialog" },
+                        //% "Music"
+                        { icon: "music", text: qsTrId("cloudy-upload-music"), picker: "Sailfish.Pickers.MultiMusicPickerDialog" },
+                        //% "Documents"
+                        { icon: "document", text: qsTrId("cloudy-upload-documents"), picker: "Sailfish.Pickers.MultiDocumentPickerDialog" },
+                        //% "Any files"
+                        { icon: "file-folder", text: qsTrId("cloudy-upload-files"), picker: "Sailfish.Pickers.MultiFilePickerDialog" }
+                    ]
+                    MenuEntry {
+                        icon: "image://theme/icon-m-" + modelData.icon
+                        text: modelData.text
+                        onClicked: page.pick(modelData.picker)
+                    }
+                }
+            }
+        }
+    }
+
     DockedPanel {
         id: panel
         width: parent.width
@@ -184,7 +237,7 @@ Page {
 
         Row {
             anchors.centerIn: parent
-            spacing: Theme.paddingLarge
+            spacing: Theme.paddingMedium
 
             function each(operation) {
                 var selected = files.selection()
@@ -219,6 +272,11 @@ Page {
                 icon.source: "image://theme/icon-m-favorite"
                 enabled: files.selectedCount > 0
                 onClicked: actions.each(function(e) { cloud.setFavorite(page, e.path, true, app.report) })
+            }
+            IconButton {
+                icon.source: "image://theme/icon-m-cloud-download"
+                enabled: files.selectedCount > 0
+                onClicked: actions.each(function(e) { transfers.download(e) })
             }
             IconButton {
                 icon.source: "image://theme/icon-m-clipboard"

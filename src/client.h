@@ -72,6 +72,21 @@ public:
     // Trash: `path` as in the trash listing. An empty path empties the trash.
     Q_INVOKABLE void restore(QObject *page, const QString &path, const QJSValue &callback);
     Q_INVOKABLE void removeFromTrash(QObject *page, const QString &path, const QJSValue &callback);
+    // The entry of one path, as in a listing.
+    Q_INVOKABLE void stat(QObject *page, const QString &path, const QJSValue &callback);
+    // Text files up to 1 MB. saveText replaces only the version with this ETag.
+    Q_INVOKABLE void loadText(QObject *page, const QString &path, const QJSValue &callback);
+    Q_INVOKABLE void saveText(QObject *page, const QString &path, const QString &etag, const QString &text,
+                              const QJSValue &callback);
+    // callback(error, [{text, author, user, date}])
+    Q_INVOKABLE void comments(QObject *page, const QString &fileId, const QJSValue &callback);
+    Q_INVOKABLE void addComment(QObject *page, const QString &fileId, const QString &text, const QJSValue &callback);
+    // callback(error, [{id, date, size}]), newest first
+    Q_INVOKABLE void versions(QObject *page, const QString &fileId, const QJSValue &callback);
+    Q_INVOKABLE void restoreVersion(QObject *page, const QString &fileId, const QString &version,
+                                    const QString &path, const QJSValue &callback);
+    // Locks for others (files_lock); needs capabilities.files.locking.
+    Q_INVOKABLE void setLocked(QObject *page, const QString &path, bool on, const QJSValue &callback);
     Q_INVOKABLE QString previewUrl(const QString &fileId, const QString &etag, int size, bool crop) const;
     Q_INVOKABLE QString avatarUrl(const QString &user, int size) const;
     Q_INVOKABLE void refreshInfo();

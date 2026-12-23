@@ -24,9 +24,9 @@ Page {
         }
         delegate: ListItem {
             contentHeight: Theme.itemSizeMedium
-            onClicked: pageStack.push(Qt.resolvedUrl(model.entry.isDir ? "FilesPage.qml" : "DetailsPage.qml"),
-                                      model.entry.isDir ? { path: model.entry.path, title: model.entry.name }
-                                                        : { entry: model.entry })
+            onClicked: model.entry.isDir
+                       ? pageStack.push(Qt.resolvedUrl("FilesPage.qml"), { path: model.entry.path, title: model.entry.name })
+                       : app.view(model.entry, [model.entry])
             FileItem { anchors.fill: parent; entry: model.entry; showFolder: true; highlighted: parent.highlighted }
         }
         ViewPlaceholder {

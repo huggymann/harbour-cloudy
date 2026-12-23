@@ -146,6 +146,46 @@ QList<FileEntry> parse(const QByteArray &data, const QString &root, bool *ok)
     return valid ? entries : QList<FileEntry>();
 }
 
+QVariantList parseProps(const QByteArray &data, bool *ok)
+{
+    QVariantList list;
+    QXmlStreamReader xml(data);
+    bool valid = xml.readNextStartElement() && xml.name() == QLatin1String("multistatus");
+    while (valid && xml.readNextStartElement()) {
+        QVariantMap map;
+        while (xml.readNextStartElement()) {
+            if (xml.name() == QLatin1String("href")) {
+                map.insert(QStringLiteral("href"),
+                           QString::fromUtf8(QByteArray::fromPercentEncoding(xml.readElementText().toLatin1())));
+            } else if (xml.name() == QLatin1String("propstat")) {
+                QVariantMap props;
+                bool found = false;
+                while (xml.readNextStartElement()) {
+                    if (xml.name() == QLatin1String("prop")) {
+                        while (xml.readNextStartElement()) {
+                            const QString name = xml.name().toString();
+                            props.insert(name, xml.readElementText(QXmlStreamReader::SkipChildElements));
+                        }
+                    } else if (xml.name() == QLatin1String("status")) {
+                        found = xml.readElementText().contains(QLatin1String(" 200"));
+                    } else {
+                        xml.skipCurrentElement();
+                    }
+                }
+                for (auto it = props.constBegin(); found && it != props.constEnd(); ++it)
+                    map.insert(it.key(), it.value());
+            } else {
+                xml.skipCurrentElement();
+            }
+        }
+        list.append(map);
+    }
+    valid = valid && !xml.hasError();
+    if (ok)
+        *ok = valid;
+    return valid ? list : QVariantList();
+}
+
 QByteArray encodePath(const QString &path)
 {
     return QUrl::toPercentEncoding(path, "/");

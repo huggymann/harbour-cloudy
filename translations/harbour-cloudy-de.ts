@@ -1,318 +1,622 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="de">
 <context>
-    <name></name>
+    <name />
     <message id="cloudy-accounts-title">
         <source>Accounts</source>
-        <translation type="unfinished"></translation>
+        <translation>Konten</translation>
     </message>
     <message id="cloudy-accounts-add">
         <source>Add account</source>
-        <translation type="unfinished"></translation>
+        <translation>Konto hinzufügen</translation>
     </message>
     <message id="cloudy-accounts-remove">
         <source>Log out</source>
-        <translation type="unfinished"></translation>
+        <translation>Abmelden</translation>
     </message>
     <message id="cloudy-accounts-removing">
         <source>Logging out</source>
-        <translation type="unfinished"></translation>
+        <translation>Wird abgemeldet</translation>
     </message>
     <message id="cloudy-details-folder">
         <source>Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Ordner</translation>
     </message>
     <message id="cloudy-details-size">
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Größe</translation>
     </message>
     <message id="cloudy-details-modified">
         <source>Modified</source>
-        <translation type="unfinished"></translation>
+        <translation>Geändert</translation>
     </message>
     <message id="cloudy-details-type">
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Typ</translation>
     </message>
     <message id="cloudy-details-owner">
         <source>Owner</source>
-        <translation type="unfinished"></translation>
+        <translation>Eigentümer</translation>
     </message>
     <message id="cloudy-files-encrypted">
-        <source>This folder is end-to-end encrypted. Cloudy can&apos;t open it</source>
-        <translation type="unfinished"></translation>
+        <source>This folder is end-to-end encrypted. Cloudy can't open it</source>
+        <translation>Dieser Ordner ist Ende-zu-Ende-verschlüsselt. Cloudy kann ihn nicht öffnen</translation>
     </message>
     <message id="cloudy-files-title">
         <source>Files</source>
-        <translation type="unfinished"></translation>
+        <translation>Dateien</translation>
     </message>
     <message id="cloudy-files-newfile">
         <source>New text file</source>
-        <translation type="unfinished"></translation>
+        <translation>Neue Textdatei</translation>
     </message>
     <message id="cloudy-files-newfolder">
         <source>New folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Neuer Ordner</translation>
     </message>
     <message id="cloudy-files-select">
         <source>Select</source>
-        <translation type="unfinished"></translation>
+        <translation>Auswählen</translation>
     </message>
     <message id="cloudy-refresh">
         <source>Refresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktualisieren</translation>
     </message>
     <message id="cloudy-files-deleting">
         <source>Deleting</source>
-        <translation type="unfinished"></translation>
+        <translation>Wird gelöscht</translation>
     </message>
     <message id="cloudy-files-unfavorite">
         <source>Remove from favourites</source>
-        <translation type="unfinished"></translation>
+        <translation>Aus Favoriten entfernen</translation>
     </message>
     <message id="cloudy-files-favorite">
         <source>Add to favourites</source>
-        <translation type="unfinished"></translation>
+        <translation>Zu Favoriten hinzufügen</translation>
     </message>
     <message id="cloudy-files-details">
         <source>Details</source>
-        <translation type="unfinished"></translation>
+        <translation>Details</translation>
     </message>
     <message id="cloudy-files-rename">
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>Umbenennen</translation>
     </message>
     <message id="cloudy-files-delete">
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>Löschen</translation>
     </message>
     <message id="cloudy-files-locked">
         <source>Please log in again</source>
-        <translation type="unfinished"></translation>
+        <translation>Bitte melde dich neu an</translation>
     </message>
     <message id="cloudy-files-empty">
         <source>Nothing here yet</source>
-        <translation type="unfinished"></translation>
+        <translation>Hier ist noch nichts</translation>
     </message>
     <message id="cloudy-files-deleting-n" numerus="yes">
         <source>Deleting %n item(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
+        <translation><numerusform>%n Element wird gelöscht</numerusform><numerusform>%n Elemente werden gelöscht</numerusform></translation>
     </message>
     <message id="cloudy-folder-move">
         <source>Move to</source>
-        <translation type="unfinished"></translation>
+        <translation>Verschieben nach</translation>
     </message>
     <message id="cloudy-folder-copy">
         <source>Copy to</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopieren nach</translation>
     </message>
     <message id="cloudy-folder-use">
         <source>Use this folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Diesen Ordner verwenden</translation>
     </message>
     <message id="cloudy-folder-empty">
         <source>No folders in here</source>
-        <translation type="unfinished"></translation>
+        <translation>Hier sind keine Ordner</translation>
     </message>
     <message id="cloudy-login-use-browser">
         <source>Log in with the browser</source>
-        <translation type="unfinished"></translation>
+        <translation>Über den Browser anmelden</translation>
     </message>
     <message id="cloudy-login-use-password">
         <source>Use an app password</source>
-        <translation type="unfinished"></translation>
+        <translation>App-Passwort verwenden</translation>
     </message>
     <message id="cloudy-login-title">
         <source>Log in</source>
-        <translation type="unfinished"></translation>
+        <translation>Anmelden</translation>
     </message>
     <message id="cloudy-login-server">
         <source>Server address</source>
-        <translation type="unfinished"></translation>
+        <translation>Serveradresse</translation>
     </message>
     <message id="cloudy-login-user">
         <source>User name</source>
-        <translation type="unfinished"></translation>
+        <translation>Benutzername</translation>
     </message>
     <message id="cloudy-login-password">
         <source>App password</source>
-        <translation type="unfinished"></translation>
+        <translation>App-Passwort</translation>
     </message>
     <message id="cloudy-login-http">
         <source>Without https, others on the network can read your password and files.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ohne https können andere im Netzwerk dein Passwort und deine Dateien mitlesen.</translation>
     </message>
     <message id="cloudy-login-waiting">
         <source>Log in in the browser and grant access, then come back to Cloudy.</source>
-        <translation type="unfinished"></translation>
+        <translation>Melde dich im Browser an und erlaube den Zugriff. Komm dann zu Cloudy zurück.</translation>
     </message>
     <message id="cloudy-login-password-hint">
         <source>Create an app password on your Nextcloud: Settings → Security → Devices &amp; sessions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Erstelle ein App-Passwort in deiner Nextcloud: Einstellungen → Sicherheit → Geräte &amp; Sitzungen.</translation>
     </message>
     <message id="cloudy-login-hint">
         <source>Your browser opens the login page of your Nextcloud. Cloudy never sees your password.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dein Browser öffnet die Anmeldeseite deiner Nextcloud. Cloudy sieht dein Passwort nie.</translation>
     </message>
     <message id="cloudy-cancel">
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Abbrechen</translation>
     </message>
     <message id="cloudy-menu-quota">
         <source>%1 of %2 used</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 von %2 belegt</translation>
     </message>
     <message id="cloudy-menu-favorites">
         <source>Favourites</source>
-        <translation type="unfinished"></translation>
+        <translation>Favoriten</translation>
     </message>
     <message id="cloudy-menu-recent">
         <source>Recent</source>
-        <translation type="unfinished"></translation>
+        <translation>Zuletzt geändert</translation>
     </message>
     <message id="cloudy-menu-media">
         <source>Media</source>
-        <translation type="unfinished"></translation>
+        <translation>Medien</translation>
     </message>
     <message id="cloudy-menu-search">
         <source>Search</source>
-        <translation type="unfinished"></translation>
+        <translation>Suche</translation>
     </message>
     <message id="cloudy-menu-trash">
         <source>Deleted files</source>
-        <translation type="unfinished"></translation>
+        <translation>Gelöschte Dateien</translation>
     </message>
     <message id="cloudy-menu-settings">
         <source>Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Einstellungen</translation>
     </message>
     <message id="cloudy-name">
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Name</translation>
     </message>
     <message id="cloudy-search-placeholder">
         <source>Search all files</source>
-        <translation type="unfinished"></translation>
+        <translation>Alle Dateien durchsuchen</translation>
     </message>
     <message id="cloudy-search-empty">
         <source>Nothing found</source>
-        <translation type="unfinished"></translation>
+        <translation>Nichts gefunden</translation>
     </message>
     <message id="cloudy-settings-sort">
         <source>Sort by</source>
-        <translation type="unfinished"></translation>
+        <translation>Sortieren nach</translation>
     </message>
     <message id="cloudy-settings-descending">
         <source>Reverse order</source>
-        <translation type="unfinished"></translation>
+        <translation>Umgekehrte Reihenfolge</translation>
     </message>
     <message id="cloudy-settings-folders">
         <source>Folders before files</source>
-        <translation type="unfinished"></translation>
+        <translation>Ordner vor Dateien</translation>
     </message>
     <message id="cloudy-settings-favorites">
         <source>Favourites first</source>
-        <translation type="unfinished"></translation>
+        <translation>Favoriten zuerst</translation>
     </message>
     <message id="cloudy-settings-hidden">
         <source>Show hidden files</source>
-        <translation type="unfinished"></translation>
+        <translation>Versteckte Dateien anzeigen</translation>
     </message>
     <message id="cloudy-settings-grid">
         <source>Show files as a grid</source>
-        <translation type="unfinished"></translation>
+        <translation>Dateien als Raster anzeigen</translation>
     </message>
     <message id="cloudy-trash-empty">
         <source>Empty the bin</source>
-        <translation type="unfinished"></translation>
+        <translation>Papierkorb leeren</translation>
     </message>
     <message id="cloudy-trash-emptying">
         <source>Deleting everything for good</source>
-        <translation type="unfinished"></translation>
+        <translation>Alles wird endgültig gelöscht</translation>
     </message>
     <message id="cloudy-trash-restore">
         <source>Restore</source>
-        <translation type="unfinished"></translation>
+        <translation>Wiederherstellen</translation>
     </message>
     <message id="cloudy-trash-delete">
         <source>Delete for good</source>
-        <translation type="unfinished"></translation>
+        <translation>Endgültig löschen</translation>
     </message>
     <message id="cloudy-trash-none">
         <source>The bin is empty</source>
-        <translation type="unfinished"></translation>
+        <translation>Der Papierkorb ist leer</translation>
     </message>
     <message id="cloudy-login-secrets">
         <source>Sailfish could not store the password safely, so you were not logged in</source>
-        <translation type="unfinished"></translation>
+        <translation>Sailfish konnte das Passwort nicht sicher speichern, deshalb wurdest du nicht angemeldet</translation>
     </message>
     <message id="cloudy-login-noserver">
         <source>There is no Nextcloud at this address</source>
-        <translation type="unfinished"></translation>
+        <translation>Unter dieser Adresse gibt es keine Nextcloud</translation>
     </message>
     <message id="cloudy-login-address">
         <source>This is not a server address</source>
-        <translation type="unfinished"></translation>
+        <translation>Das ist keine Serveradresse</translation>
     </message>
     <message id="cloudy-login-noflow">
-        <source>This server can&apos;t log in through the browser. Use an app password instead</source>
-        <translation type="unfinished"></translation>
+        <source>This server can't log in through the browser. Use an app password instead</source>
+        <translation>Dieser Server erlaubt keine Anmeldung über den Browser. Verwende ein App-Passwort</translation>
     </message>
     <message id="cloudy-login-wrong">
         <source>User name or app password is wrong</source>
-        <translation type="unfinished"></translation>
+        <translation>Benutzername oder App-Passwort ist falsch</translation>
     </message>
     <message id="cloudy-err-login">
         <source>The server no longer accepts this login</source>
-        <translation type="unfinished"></translation>
+        <translation>Der Server akzeptiert diese Anmeldung nicht mehr</translation>
     </message>
     <message id="cloudy-err-forbidden">
         <source>You are not allowed to do that</source>
-        <translation type="unfinished"></translation>
+        <translation>Dazu fehlt dir die Berechtigung</translation>
     </message>
     <message id="cloudy-err-notfound">
         <source>Not found on the server</source>
-        <translation type="unfinished"></translation>
+        <translation>Auf dem Server nicht gefunden</translation>
     </message>
     <message id="cloudy-err-exists">
         <source>Something with this name already exists, or it was changed on the server</source>
-        <translation type="unfinished"></translation>
+        <translation>Diesen Namen gibt es schon, oder die Datei wurde auf dem Server geändert</translation>
     </message>
     <message id="cloudy-err-locked">
         <source>The file is locked</source>
-        <translation type="unfinished"></translation>
+        <translation>Die Datei ist gesperrt</translation>
     </message>
     <message id="cloudy-err-throttled">
         <source>Too many attempts. Please wait a moment</source>
-        <translation type="unfinished"></translation>
+        <translation>Zu viele Versuche. Bitte warte einen Moment</translation>
     </message>
     <message id="cloudy-err-maintenance">
         <source>The server is in maintenance mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Der Server ist im Wartungsmodus</translation>
     </message>
     <message id="cloudy-err-quota">
         <source>There is no space left on the server</source>
-        <translation type="unfinished"></translation>
+        <translation>Auf dem Server ist kein Platz mehr</translation>
     </message>
     <message id="cloudy-err-status">
         <source>The server answered with error %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Der Server antwortet mit Fehler %1</translation>
     </message>
     <message id="cloudy-err-certificate">
-        <source></source>
-        <translation type="unfinished"></translation>
+        <source>The server's certificate is not trusted</source>
+        <translation>Dem Zertifikat des Servers wird nicht vertraut</translation>
     </message>
     <message id="cloudy-err-network">
-        <source>The server can&apos;t be reached</source>
-        <translation type="unfinished"></translation>
+        <source>The server can't be reached</source>
+        <translation>Der Server ist nicht erreichbar</translation>
     </message>
     <message id="cloudy-err-answer">
-        <source></source>
-        <translation type="unfinished"></translation>
+        <source>The server's answer could not be read</source>
+        <translation>Die Antwort des Servers konnte nicht gelesen werden</translation>
+    </message>
+    <message id="cloudy-cover-left" numerus="yes">
+        <source>%n transfer(s) left</source>
+        <translation><numerusform>Noch %n Übertragung</numerusform><numerusform>Noch %n Übertragungen</numerusform></translation>
+    </message>
+    <message id="cloudy-open-noapp">
+        <source>No app can open this file</source>
+        <translation>Keine App kann diese Datei öffnen</translation>
+    </message>
+    <message id="cloudy-transfer-conflict">
+        <source>%1 already exists on the server. See Transfers</source>
+        <translation>%1 gibt es auf dem Server schon. Siehe Übertragungen</translation>
+    </message>
+    <message id="cloudy-menu-activity">
+        <source>Activity</source>
+        <translation>Aktivität</translation>
+    </message>
+    <message id="cloudy-open-browser">
+        <source>Open in the browser</source>
+        <translation>Im Browser öffnen</translation>
+    </message>
+    <message id="cloudy-notification-dismiss">
+        <source>Dismiss</source>
+        <translation>Verwerfen</translation>
+    </message>
+    <message id="cloudy-activity-none">
+        <source>No activity</source>
+        <translation>Keine Aktivität</translation>
+    </message>
+    <message id="cloudy-comments-title">
+        <source>Comments</source>
+        <translation>Kommentare</translation>
+    </message>
+    <message id="cloudy-comments-write">
+        <source>Write a comment</source>
+        <translation>Kommentar schreiben</translation>
+    </message>
+    <message id="cloudy-open">
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message id="cloudy-details-downloading">
+        <source>Downloading…</source>
+        <translation>Wird heruntergeladen …</translation>
+    </message>
+    <message id="cloudy-details-openwith">
+        <source>Open in another app</source>
+        <translation>In anderer App öffnen</translation>
+    </message>
+    <message id="cloudy-details-send">
+        <source>Send</source>
+        <translation>Senden</translation>
+    </message>
+    <message id="cloudy-local-remove">
+        <source>Remove from phone</source>
+        <translation>Vom Telefon entfernen</translation>
+    </message>
+    <message id="cloudy-details-download">
+        <source>Download</source>
+        <translation>Herunterladen</translation>
+    </message>
+    <message id="cloudy-share-title">
+        <source>Sharing</source>
+        <translation>Freigaben</translation>
+    </message>
+    <message id="cloudy-versions-title">
+        <source>Versions</source>
+        <translation>Versionen</translation>
+    </message>
+    <message id="cloudy-details-unlock">
+        <source>Unlock</source>
+        <translation>Entsperren</translation>
+    </message>
+    <message id="cloudy-details-lock">
+        <source>Lock for others</source>
+        <translation>Für andere sperren</translation>
+    </message>
+    <message id="cloudy-files-upload">
+        <source>Upload</source>
+        <translation>Hochladen</translation>
+    </message>
+    <message id="cloudy-files-share">
+        <source>Share</source>
+        <translation>Freigeben</translation>
+    </message>
+    <message id="cloudy-upload-photos">
+        <source>Photos</source>
+        <translation>Fotos</translation>
+    </message>
+    <message id="cloudy-upload-videos">
+        <source>Videos</source>
+        <translation>Videos</translation>
+    </message>
+    <message id="cloudy-upload-music">
+        <source>Music</source>
+        <translation>Musik</translation>
+    </message>
+    <message id="cloudy-upload-documents">
+        <source>Documents</source>
+        <translation>Dokumente</translation>
+    </message>
+    <message id="cloudy-upload-files">
+        <source>Any files</source>
+        <translation>Beliebige Dateien</translation>
+    </message>
+    <message id="cloudy-image-error">
+        <source>This image can't be shown</source>
+        <translation>Dieses Bild kann nicht angezeigt werden</translation>
+    </message>
+    <message id="cloudy-menu-local">
+        <source>On this phone</source>
+        <translation>Auf diesem Telefon</translation>
+    </message>
+    <message id="cloudy-local-where">
+        <source>Downloads/Cloudy</source>
+        <translation>Downloads/Cloudy</translation>
+    </message>
+    <message id="cloudy-local-none">
+        <source>Files you download appear here</source>
+        <translation>Hier erscheinen Dateien, die du herunterlädst</translation>
+    </message>
+    <message id="cloudy-media-error">
+        <source>This file can't be played</source>
+        <translation>Diese Datei kann nicht abgespielt werden</translation>
+    </message>
+    <message id="cloudy-menu-shared">
+        <source>Shared</source>
+        <translation>Geteilt</translation>
+    </message>
+    <message id="cloudy-menu-transfers">
+        <source>Transfers</source>
+        <translation>Übertragungen</translation>
+    </message>
+    <message id="cloudy-settings-wifi">
+        <source>Transfer on Wi-Fi only</source>
+        <translation>Nur über WLAN übertragen</translation>
+    </message>
+    <message id="cloudy-shared-with">
+        <source>Shared with you</source>
+        <translation>Mit dir geteilt</translation>
+    </message>
+    <message id="cloudy-shared-by">
+        <source>Shared by you</source>
+        <translation>Von dir geteilt</translation>
+    </message>
+    <message id="cloudy-shared-none">
+        <source>Nothing is shared</source>
+        <translation>Nichts ist geteilt</translation>
+    </message>
+    <message id="cloudy-share-people">
+        <source>Share with people</source>
+        <translation>Mit Personen teilen</translation>
+    </message>
+    <message id="cloudy-share-newlink">
+        <source>Create link</source>
+        <translation>Link erstellen</translation>
+    </message>
+    <message id="cloudy-share-canedit">
+        <source>Can edit</source>
+        <translation>Darf bearbeiten</translation>
+    </message>
+    <message id="cloudy-share-readonly">
+        <source>Read only</source>
+        <translation>Nur lesen</translation>
+    </message>
+    <message id="cloudy-share-haspassword">
+        <source>password</source>
+        <translation>Passwort</translation>
+    </message>
+    <message id="cloudy-share-until">
+        <source>until %1</source>
+        <translation>bis %1</translation>
+    </message>
+    <message id="cloudy-share-copy">
+        <source>Copy link</source>
+        <translation>Link kopieren</translation>
+    </message>
+    <message id="cloudy-share-copied">
+        <source>Link copied</source>
+        <translation>Link kopiert</translation>
+    </message>
+    <message id="cloudy-share-makeread">
+        <source>Make read only</source>
+        <translation>Nur lesen erlauben</translation>
+    </message>
+    <message id="cloudy-share-allowedit">
+        <source>Allow editing</source>
+        <translation>Bearbeiten erlauben</translation>
+    </message>
+    <message id="cloudy-share-nopassword">
+        <source>Remove password</source>
+        <translation>Passwort entfernen</translation>
+    </message>
+    <message id="cloudy-share-setpassword">
+        <source>Set password</source>
+        <translation>Passwort festlegen</translation>
+    </message>
+    <message id="cloudy-share-noexpiry">
+        <source>Remove expiry date</source>
+        <translation>Ablaufdatum entfernen</translation>
+    </message>
+    <message id="cloudy-share-setexpiry">
+        <source>Set expiry date</source>
+        <translation>Ablaufdatum festlegen</translation>
+    </message>
+    <message id="cloudy-share-delete">
+        <source>Stop sharing</source>
+        <translation>Nicht mehr teilen</translation>
+    </message>
+    <message id="cloudy-share-link">
+        <source>Public link</source>
+        <translation>Öffentlicher Link</translation>
+    </message>
+    <message id="cloudy-share-none">
+        <source>Not shared</source>
+        <translation>Nicht geteilt</translation>
+    </message>
+    <message id="cloudy-share-none-hint">
+        <source>Pull down to create a link or share with people</source>
+        <translation>Ziehe nach unten, um einen Link zu erstellen oder mit Personen zu teilen</translation>
+    </message>
+    <message id="cloudy-share-search">
+        <source>Name, group or e-mail</source>
+        <translation>Name, Gruppe oder E-Mail</translation>
+    </message>
+    <message id="cloudy-text-discard">
+        <source>Discard changes</source>
+        <translation>Änderungen verwerfen</translation>
+    </message>
+    <message id="cloudy-text-save">
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message id="cloudy-text-changed">
+        <source>Changed. Pull down to save</source>
+        <translation>Geändert. Zum Speichern nach unten ziehen</translation>
+    </message>
+    <message id="cloudy-transfers-paused">
+        <source>Waiting for Wi-Fi</source>
+        <translation>Wartet auf WLAN</translation>
+    </message>
+    <message id="cloudy-transfers-clear">
+        <source>Clear finished</source>
+        <translation>Fertige entfernen</translation>
+    </message>
+    <message id="cloudy-transfers-replace">
+        <source>Replace the file on the server</source>
+        <translation>Datei auf dem Server ersetzen</translation>
+    </message>
+    <message id="cloudy-transfers-both">
+        <source>Keep both</source>
+        <translation>Beide behalten</translation>
+    </message>
+    <message id="cloudy-transfers-retry">
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message id="cloudy-transfers-remove">
+        <source>Remove from list</source>
+        <translation>Aus der Liste entfernen</translation>
+    </message>
+    <message id="cloudy-transfers-conflict">
+        <source>This name is taken on the server. Tap to choose</source>
+        <translation>Diesen Namen gibt es auf dem Server schon. Tippe zum Auswählen</translation>
+    </message>
+    <message id="cloudy-transfers-waiting">
+        <source>Waiting</source>
+        <translation>Wartet</translation>
+    </message>
+    <message id="cloudy-transfers-none">
+        <source>No transfers</source>
+        <translation>Keine Übertragungen</translation>
+    </message>
+    <message id="cloudy-versions-restore">
+        <source>Restore this version</source>
+        <translation>Diese Version wiederherstellen</translation>
+    </message>
+    <message id="cloudy-versions-none">
+        <source>No earlier versions</source>
+        <translation>Keine früheren Versionen</translation>
+    </message>
+    <message id="cloudy-transfer-name">
+        <source>This file name can't be used on the phone</source>
+        <translation>Dieser Dateiname ist auf dem Telefon nicht möglich</translation>
+    </message>
+    <message id="cloudy-transfer-write">
+        <source>The file can't be saved on the phone</source>
+        <translation>Die Datei kann auf dem Telefon nicht gespeichert werden</translation>
+    </message>
+    <message id="cloudy-transfer-changed">
+        <source>The file was changed on the server. Refresh the folder and try again</source>
+        <translation>Die Datei wurde auf dem Server geändert. Aktualisiere den Ordner und versuche es erneut</translation>
+    </message>
+    <message id="cloudy-transfer-gone">
+        <source>The file is no longer on the phone</source>
+        <translation>Die Datei ist nicht mehr auf dem Telefon</translation>
+    </message>
+    <message id="cloudy-settings-language">
+        <source>Language</source>
+        <translation>Sprache</translation>
+    </message>
+    <message id="cloudy-settings-language-hint">
+        <source>Applies when Cloudy is started again</source>
+        <translation>Gilt nach dem nächsten Start von Cloudy</translation>
+    </message>
+    <message id="cloudy-settings-language-system">
+        <source>Same as the phone</source>
+        <translation>Wie das Telefon</translation>
     </message>
 </context>
 </TS>

@@ -53,6 +53,29 @@ Page {
                 checked: settings.grid
                 onCheckedChanged: settings.grid = checked
             }
+            TextSwitch {
+                //% "Transfer on Wi-Fi only"
+                text: qsTrId("cloudy-settings-wifi")
+                checked: settings.wifiOnly
+                onCheckedChanged: settings.wifiOnly = checked
+            }
+            ComboBox {
+                readonly property var values: ["", "de", "en"]
+                //% "Language"
+                label: qsTrId("cloudy-settings-language")
+                //% "Applies when Cloudy is started again"
+                description: qsTrId("cloudy-settings-language-hint")
+                currentIndex: Math.max(0, values.indexOf(settings.language))
+                onCurrentIndexChanged: settings.language = values[currentIndex]
+                menu: ContextMenu {
+                    MenuItem {
+                        //% "Same as the phone"
+                        text: qsTrId("cloudy-settings-language-system")
+                    }
+                    MenuItem { text: "Deutsch" }
+                    MenuItem { text: "English" }
+                }
+            }
             Label {
                 x: Theme.horizontalPageMargin
                 text: "Cloudy " + appVersion

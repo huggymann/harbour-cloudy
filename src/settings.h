@@ -28,6 +28,7 @@ class Settings : public QObject
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
     Q_PROPERTY(bool foldersFirst READ foldersFirst WRITE setFoldersFirst NOTIFY foldersFirstChanged)
     Q_PROPERTY(bool favoritesFirst READ favoritesFirst WRITE setFavoritesFirst NOTIFY favoritesFirstChanged)
+    Q_PROPERTY(bool wifiOnly READ wifiOnly WRITE setWifiOnly NOTIFY wifiOnlyChanged) // transfers
 
     CLOUDY_SETTING(QString, language, setLanguage, "ui/language", QString())
     CLOUDY_SETTING(bool, grid, setGrid, "files/grid", false)
@@ -36,6 +37,7 @@ class Settings : public QObject
     CLOUDY_SETTING(bool, showHidden, setShowHidden, "files/showHidden", false)
     CLOUDY_SETTING(bool, foldersFirst, setFoldersFirst, "files/foldersFirst", true)
     CLOUDY_SETTING(bool, favoritesFirst, setFavoritesFirst, "files/favoritesFirst", true)
+    CLOUDY_SETTING(bool, wifiOnly, setWifiOnly, "transfers/wifiOnly", false)
 
 public:
     explicit Settings(QObject *parent = nullptr);
@@ -50,6 +52,7 @@ signals:
     void showHiddenChanged();
     void foldersFirstChanged();
     void favoritesFirstChanged();
+    void wifiOnlyChanged();
 
 private:
     QSettings m_settings;

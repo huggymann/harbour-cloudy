@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Nemo.KeepAlive 1.2
+import Nemo.Notifications 1.0
 
 ApplicationWindow {
     id: app
 
     // The server's colour, made readable on the ambience.
     readonly property color accent: Theme.highlightFromColor(cloud.color, Theme.colorScheme)
+    property var notifications: []
 
     function reset() {
         if (accounts.state === "none")
@@ -15,7 +18,13 @@ ApplicationWindow {
             pageStack.replaceAbove(null, Qt.resolvedUrl("pages/FilesPage.qml"), {}, PageStackAction.Immediate)
         if (devPage !== "" && accounts.state === "ready") {
             var dev = devPage.split(" ") // Page.qml {"property":"value"}
-            pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), dev[1] ? JSON.parse(dev[1]) : {}, PageStackAction.Immediate)
+            var properties = dev[1] ? JSON.parse(dev[1]) : {}
+            if (properties.stat) // the page wants the entry of this path
+                cloud.stat(app, properties.stat, function(error, entry) {
+                    pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), { entry: entry, entries: [entry] }, PageStackAction.Immediate)
+                })
+            else
+                pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), properties, PageStackAction.Immediate)
         }
     }
     // Shows a server error; use as the callback of file operations.
@@ -23,15 +32,86 @@ ApplicationWindow {
         if (error)
             Notices.show(error, Notice.Long, Notice.Center)
     }
+    function fileUrl(path) {
+        return "file://" + path.split("/").map(encodeURIComponent).join("/")
+    }
+    function openLocal(path) {
+        if (!Qt.openUrlExternally(fileUrl(path)))
+            //% "No app can open this file"
+            report(qsTrId("cloudy-open-noapp"))
+    }
+    // The page that shows this kind of file, "" if there is none.
+    function viewer(entry) {
+        if (entry.isDir) return ""
+        if (/^image\//.test(entry.mime) && entry.hasPreview) return "ImagePage.qml"
+        if (/^(video|audio)\//.test(entry.mime)) return "MediaPage.qml"
+        if ((/^text\/(?!vcard|calendar)/.test(entry.mime) || /\/(json|xml|javascript|x-sh|yaml)$/.test(entry.mime))
+                && entry.size <= 1000000) return "TextPage.qml"
+        return ""
+    }
+    // entries: the list it came from; the image viewer swipes through it.
+    function view(entry, entries) {
+        var page = viewer(entry)
+        if (page === "")
+            pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
+        else if (page === "ImagePage.qml") {
+            var images = entries.filter(function(e) { return viewer(e) === page })
+            var at = 0
+            for (var i = 0; i < images.length; ++i)
+                if (images[i].path === entry.path) at = i
+            pageStack.push(Qt.resolvedUrl("pages/" + page), { entries: images, current: at })
+        } else
+            pageStack.push(Qt.resolvedUrl("pages/" + page), { entry: entry })
+    }
+    function openPath(page, path) {
+        cloud.stat(page, path, function(error, entry) {
+            if (error || !entry) report(error)
+            else if (entry.isDir) pageStack.push(Qt.resolvedUrl("pages/FilesPage.qml"), { path: entry.path, title: entry.name })
+            else pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
+        })
+    }
+    function checkNotifications() {
+        if (!cloud.ready || !cloud.capabilities.notifications)
+            return
+        cloud.ocs(app, "GET", "apps/notifications/api/v2/notifications", {}, function(error, data) {
+            if (error || !data) return
+            var newest = notifications.length ? notifications[0].notification_id : -1
+            if (!Qt.application.active && data.length && data[0].notification_id > newest) {
+                notice.summary = data[0].subject
+                notice.body = data[0].message
+                notice.publish()
+            }
+            notifications = data
+        })
+    }
 
     allowedOrientations: defaultAllowedOrientations
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
     Component.onCompleted: if (accounts.state !== "starting") reset()
 
+    KeepAlive { enabled: transfers.active }
+    Timer {
+        running: cloud.ready
+        interval: 5 * 60 * 1000
+        repeat: true
+        onTriggered: app.checkNotifications()
+    }
+    Notification { id: notice; appName: "Cloudy"; appIcon: "harbour-cloudy" }
+    Connections {
+        target: cloud
+        onInfoChanged: if (cloud.capabilities.notifications && app.notifications.length === 0) app.checkNotifications()
+        onAccountChanged: app.notifications = []
+    }
     Connections {
         target: accounts
         onStateChanged: if (accounts.state === "none" || accounts.state === "ready" || pageStack.depth === 0) reset()
         onLoggedIn: reset()
         onOpenBrowser: Qt.openUrlExternally(url)
+    }
+    Connections {
+        target: transfers
+        onFailed: app.report(error)
+        //% "%1 already exists on the server. See Transfers"
+        onConflict: app.report(qsTrId("cloudy-transfer-conflict").arg(remote.substring(remote.lastIndexOf("/") + 1)))
     }
 }

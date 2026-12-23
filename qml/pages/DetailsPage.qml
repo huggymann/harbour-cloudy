@@ -1,11 +1,51 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// One file or folder: preview, everything that can be done with it, and its properties.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Sailfish.Share 1.0
 import "../components"
 
 Page {
     id: page
+
     property var entry
+    property string local: transfers.localFile(entry)
+    property string wanted // "open" or "send" when the download is done
+    readonly property bool viewable: app.viewer(entry) !== ""
+    readonly property bool canWrite: entry.permissions.indexOf("W") >= 0
+
+    function reload() {
+        cloud.stat(page, entry.path, function(error, data) {
+            app.report(error)
+            if (!error && data) { entry = data; local = transfers.localFile(data) }
+        })
+    }
+    function finish() {
+        var what = wanted
+        wanted = ""
+        if (what === "open")
+            app.openLocal(local)
+        else if (what === "send")
+            share.trigger()
+    }
+    function fetch(what) {
+        wanted = what
+        if (local !== "")
+            finish()
+        else
+            transfers.download(entry)
+    }
+
+    Connections {
+        target: transfers
+        onDownloaded: if (remote === page.entry.path) { page.local = local; page.finish() }
+        onFailed: if (remote === page.entry.path) page.wanted = ""
+    }
+    ShareAction {
+        id: share
+        resources: page.local !== "" ? [app.fileUrl(page.local)] : []
+        mimeType: page.entry.mime
+    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -14,13 +54,95 @@ Page {
         Column {
             id: column
             width: parent.width
+
             PageHeader { title: page.entry.name }
-            FileIcon {
+            BackgroundItem {
                 width: parent.width
                 height: page.entry.hasPreview ? width * 0.6 : Theme.itemSizeHuge
-                entry: page.entry
+                onClicked: page.viewable ? app.view(page.entry, [page.entry]) : page.fetch("open")
+                FileIcon { anchors.fill: parent; entry: page.entry }
             }
-            Item { width: 1; height: Theme.paddingLarge }
+            Item { width: 1; height: Theme.paddingMedium }
+
+            MenuEntry {
+                visible: page.viewable
+                icon: "image://theme/icon-m-play"
+                text: qsTrId("cloudy-open")
+                onClicked: app.view(page.entry, [page.entry])
+            }
+            MenuEntry {
+                visible: !page.entry.isDir
+                icon: "image://theme/icon-m-redirect"
+                text: page.wanted === "open"
+                      //% "Downloading…"
+                      ? qsTrId("cloudy-details-downloading")
+                      //% "Open in another app"
+                      : qsTrId("cloudy-details-openwith")
+                onClicked: page.fetch("open")
+            }
+            MenuEntry {
+                visible: !page.entry.isDir
+                icon: "image://theme/icon-m-send"
+                text: page.wanted === "send" ? qsTrId("cloudy-details-downloading")
+                      //% "Send"
+                      : qsTrId("cloudy-details-send")
+                onClicked: page.fetch("send")
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-cloud-download"
+                text: page.local !== "" ? qsTrId("cloudy-local-remove")
+                      //% "Download"
+                      : qsTrId("cloudy-details-download")
+                onClicked: {
+                    if (page.local !== "") {
+                        transfers.removeLocal(page.entry.path)
+                        page.local = ""
+                    } else {
+                        transfers.download(page.entry)
+                    }
+                }
+            }
+            MenuEntry {
+                visible: page.entry.permissions.indexOf("R") >= 0
+                icon: "image://theme/icon-m-share"
+                text: qsTrId("cloudy-share-title")
+                onClicked: pageStack.push(Qt.resolvedUrl("SharePage.qml"), { entry: page.entry })
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-favorite" + (page.entry.favorite ? "-selected" : "")
+                text: page.entry.favorite ? qsTrId("cloudy-files-unfavorite") : qsTrId("cloudy-files-favorite")
+                onClicked: cloud.setFavorite(page, page.entry.path, !page.entry.favorite,
+                                             function(error) { app.report(error); page.reload() })
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-chat"
+                text: qsTrId("cloudy-comments-title") + (page.entry.unreadComments ? " (" + page.entry.unreadComments + ")" : "")
+                onClicked: pageStack.push(Qt.resolvedUrl("CommentsPage.qml"), { entry: page.entry })
+            }
+            MenuEntry {
+                visible: !page.entry.isDir && !!cloud.capabilities.files && !!cloud.capabilities.files.versioning
+                icon: "image://theme/icon-m-history"
+                text: qsTrId("cloudy-versions-title")
+                onClicked: pageStack.push(Qt.resolvedUrl("VersionsPage.qml"), { entry: page.entry })
+            }
+            MenuEntry {
+                visible: !page.entry.isDir && page.canWrite && !!cloud.capabilities.files && !!cloud.capabilities.files.locking
+                icon: "image://theme/icon-m-device-lock"
+                text: page.entry.locked
+                      //% "Unlock"
+                      ? qsTrId("cloudy-details-unlock")
+                      //% "Lock for others"
+                      : qsTrId("cloudy-details-lock")
+                onClicked: cloud.setLocked(page, page.entry.path, !page.entry.locked,
+                                           function(error) { app.report(error); page.reload() })
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-website"
+                text: qsTrId("cloudy-open-browser")
+                onClicked: Qt.openUrlExternally(cloud.server + "/index.php/f/" + page.entry.fileId)
+            }
+
+            SectionHeader { text: qsTrId("cloudy-files-details") }
             DetailItem {
                 //% "Folder"
                 label: qsTrId("cloudy-details-folder")

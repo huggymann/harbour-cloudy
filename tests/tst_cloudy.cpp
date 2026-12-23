@@ -4,6 +4,8 @@
 #include "client.h"
 #include "davparser.h"
 #include "filemodel.h"
+#include "transfers.h"
+#include "tst_server.h"
 
 class TestCloudy : public QObject
 {
@@ -72,6 +74,24 @@ private slots:
         QCOMPARE(c.davUrl(c.filesRoot() + "/50%#.txt").toEncoded(),
                  QByteArray("https://example.org/cloud/remote.php/dav/files/a%20b/50%25%23.txt"));
     }
+    void localPaths()
+    {
+        QCOMPARE(Transfers::localPath("/b", "/x/y z.txt"), QString("/b/x/y z.txt"));
+        // A hostile server must not write outside of the folder.
+        QVERIFY(Transfers::localPath("/b", "/../../.bashrc").isEmpty());
+        QVERIFY(Transfers::localPath("/b", "/x/../../y").isEmpty());
+        QVERIFY(Transfers::localPath("/b", "/").isEmpty());
+        QCOMPARE(Transfers::numbered("/a.b/c.tar.gz", 2), QString("/a.b/c.tar (2).gz"));
+        QCOMPARE(Transfers::numbered("/a.b/.hidden", 2), QString("/a.b/.hidden (2)"));
+    }
+    void chunks()
+    {
+        const qint64 mb = 1024 * 1024;
+        QCOMPARE(Transfers::chunkSize(20 * mb), qint64(0));
+        QCOMPARE(Transfers::chunkSize(20 * mb + 1), 10 * mb);
+        const qint64 huge = 500000 * mb;
+        QVERIFY(huge / Transfers::chunkSize(huge) < 10000);
+    }
     void sorting()
     {
         const auto make = [](const char *name, bool dir, bool fav, int size) {
@@ -97,5 +117,17 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TestCloudy)
+// "server" as the first argument runs the tests against a real server instead (docs/testing.md).
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("org.cloudy");
+    QCoreApplication::setApplicationName("tst_cloudy");
+    if (argc > 1 && !qstrcmp(argv[1], "server")) {
+        TestServer server;
+        return QTest::qExec(&server);
+    }
+    TestCloudy unit;
+    return QTest::qExec(&unit, argc, argv);
+}
 #include "tst_cloudy.moc"

@@ -67,6 +67,12 @@ Page {
                 onClicked: page.show("favorites", text)
             }
             MenuEntry {
+                icon: "image://theme/icon-m-share"
+                //% "Shared"
+                text: qsTrId("cloudy-menu-shared")
+                onClicked: pageStack.push(Qt.resolvedUrl("SharedPage.qml"))
+            }
+            MenuEntry {
                 icon: "image://theme/icon-m-history"
                 //% "Recent"
                 text: qsTrId("cloudy-menu-recent")
@@ -77,6 +83,24 @@ Page {
                 //% "Media"
                 text: qsTrId("cloudy-menu-media")
                 onClicked: page.show("media", text)
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-notifications"
+                //% "Activity"
+                text: qsTrId("cloudy-menu-activity") + (app.notifications.length ? " (" + app.notifications.length + ")" : "")
+                visible: !!cloud.capabilities.activity
+                onClicked: pageStack.push(Qt.resolvedUrl("ActivityPage.qml"))
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-transfer"
+                text: qsTrId("cloudy-menu-transfers") + (transfers.openCount + transfers.problemCount
+                                                         ? " (" + (transfers.openCount + transfers.problemCount) + ")" : "")
+                onClicked: pageStack.push(Qt.resolvedUrl("TransfersPage.qml"))
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-device-download"
+                text: qsTrId("cloudy-menu-local")
+                onClicked: pageStack.push(Qt.resolvedUrl("LocalPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-search"

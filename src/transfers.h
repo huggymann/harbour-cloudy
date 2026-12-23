@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The queue of uploads and downloads, one at a time, kept in SQLite so that it continues after a
+// restart; and the record of which files are on the phone.
+//  - Large uploads go in chunks (Nextcloud's chunked upload v2) and continue where they stopped.
+//  - Downloads go into a .part file, continued with a Range request while the file on the server
+//    is still the same (ETag).
+//  - Nothing on the server is replaced unless the user said so: an upload whose name is taken
+//    waits in the state "conflict".
+#ifndef CLOUDY_TRANSFERS_H
+#define CLOUDY_TRANSFERS_H
+
+#include <functional>
+
+#include <QAbstractListModel>
+#include <QPointer>
+#include <QSqlDatabase>
+#include <QTimer>
+#include <QUrl>
+
+class Client;
+class Network;
+class QFile;
+class QNetworkReply;
+class Settings;
+
+struct Transfer
+{
+    int id = 0;
+    bool upload = false;
+    QString local;
+    QString remote;
+    qint64 size = 0;
+    qint64 done = 0;
+    QString state; // "waiting", "active", "conflict", "failed", "done"
+    QString error;
+    QString etag;   // download: the version being fetched; upload: the version to replace
+    QString fileId; // download
+    QString chunks; // upload: name of the chunk folder on the server
+    bool replace = false;
+};
+
+class Transfers : public QAbstractListModel
+{
+    Q_OBJECT
+    Q_PROPERTY(int count READ count NOTIFY changed)
+    Q_PROPERTY(int openCount READ openCount NOTIFY changed) // not done, not failed
+    Q_PROPERTY(int problemCount READ problemCount NOTIFY changed)
+    Q_PROPERTY(bool active READ active NOTIFY changed)
+    Q_PROPERTY(bool paused READ paused NOTIFY changed) // waits for Wi-Fi
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged) // of the current one
+public:
+    enum Role { NameRole = Qt::UserRole + 1, UploadRole, LocalRole, RemoteRole, SizeRole, DoneRole, StateRole, ErrorRole };
+
+    Transfers(Client *client, Settings *settings, Network *network, QObject *parent = nullptr);
+    ~Transfers() override;
+
+    int rowCount(const QModelIndex &parent = QModelIndex()) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+    int count() const { return m_items.size(); }
+    int openCount() const;
+    int problemCount() const;
+    bool active() const { return m_current != 0; }
+    bool paused() const;
+    double progress() const;
+
+    Q_INVOKABLE void upload(const QUrl &localFile, const QString &remoteFolder);
+    Q_INVOKABLE void download(const QVariantMap &entry); // a folder: everything in it
+    Q_INVOKABLE void cancel(int row);
+    Q_INVOKABLE void retry(int row);
+    // choice: "replace" or "both" (uploads under a new name)
+    Q_INVOKABLE void resolve(int row, const QString &choice);
+    Q_INVOKABLE void clearFinished();
+
+    // The copy on the phone, "" if there is none or it is older than the server's.
+    Q_INVOKABLE QString localFile(const QVariantMap &entry) const;
+    Q_INVOKABLE void removeLocal(const QString &remote);
+    Q_INVOKABLE QVariantList localFiles() const;
+
+    // Where a file goes on the phone; empty if the path tries to leave `base`.
+    static QString localPath(const QString &base, const QString &remote);
+    static QString numbered(const QString &path, int n); // "/a/b.txt", 2 → "/a/b (2).txt"
+    static qint64 chunkSize(qint64 fileSize); // 0: in one piece
+
+signals:
+    void changed();
+    void progressChanged();
+    void downloaded(const QString &remote, const QString &local);
+    void uploaded(const QString &remote);
+    void conflict(const QString &remote);
+    void failed(const QString &remote, const QString &error);
+
+private:
+    void load();
+    void add(Transfer t);
+    void save(const Transfer &t);
+    void forget(int id);
+    Transfer *find(int id);
+    int rowOf(int id) const;
+    void touch(int id); // the row changed
+    void next();
+    void stop(); // the running request
+    void finish(int id, const QString &state, const QString &error = QString());
+    void failReply(int id, QNetworkReply *reply);
+
+    void startDownload(Transfer *t);
+    void startUpload(Transfer *t);
+    void putWhole(int id);
+    void listChunks(int id);
+    void putChunk(int id);
+    void joinChunks(int id);
+    QNetworkReply *watch(int id, QNetworkReply *reply, std::function<void(QNetworkReply *)> done, int timeout = 60000);
+    QString base() const;
+    QString chunkRoot(const Transfer &t) const;
+
+    Client *m_client;
+    Settings *m_settings;
+    Network *m_network;
+    QSqlDatabase m_db;
+    QList<Transfer> m_items;
+    int m_current = 0;
+    int m_attempts = 0; // of the current one after network errors
+    QPointer<QNetworkReply> m_reply;
+    QTimer m_retry;
+};
+
+#endif

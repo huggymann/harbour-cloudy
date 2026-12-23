@@ -8,6 +8,7 @@
 #include <QDateTime>
 #include <QList>
 #include <QString>
+#include <QVariantList>
 #include <QVariantMap>
 
 struct FileEntry
@@ -39,6 +40,10 @@ namespace Dav {
 // "/remote.php/dav/files/alice"; anything in front of it (a server in a sub-folder) is ignored.
 // Entries outside of `root` are left out. ok is false when the XML is broken or cut off.
 QList<FileEntry> parse(const QByteArray &xml, const QString &root, bool *ok = nullptr);
+
+// Any multistatus: one map per response with "href" (decoded) and the text of each found property
+// by its local name. For comments and versions.
+QVariantList parseProps(const QByteArray &xml, bool *ok = nullptr);
 
 QByteArray encodePath(const QString &path); // percent-encodes everything but "/"
 QString parentPath(const QString &path);

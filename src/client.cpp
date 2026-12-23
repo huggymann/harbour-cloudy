@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "client.h"
 
+#include <algorithm>
+
 #include <QBuffer>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QMutex>
 #include <QNetworkAccessManager>
 #include <QNetworkDiskCache>
@@ -309,6 +312,124 @@ void Client::restore(QObject *page, const QString &path, const QJSValue &callbac
 void Client::removeFromTrash(QObject *page, const QString &path, const QJSValue &callback)
 {
     simple("DELETE", request(davUrl(trashRoot() + path)), QByteArray(), page, {QStringLiteral("trash")}, callback);
+}
+
+void Client::stat(QObject *page, const QString &path, const QJSValue &callback)
+{
+    QNetworkRequest r = request(davUrl(filesRoot() + path));
+    r.setRawHeader("Depth", "0");
+    send("PROPFIND", r, Dav::propfindBody(), page, [this, callback](QNetworkReply *reply) {
+        const QList<FileEntry> list = Dav::parse(reply->readAll(), filesRoot());
+        callBack(callback, errorText(reply), list.isEmpty() ? QVariant() : QVariant(list.first().toMap()));
+    });
+}
+
+void Client::loadText(QObject *page, const QString &path, const QJSValue &callback)
+{
+    send("GET", request(davUrl(filesRoot() + path)), QByteArray(), page, [callback](QNetworkReply *reply) {
+        QString error = errorText(reply);
+        const QByteArray data = reply->readAll();
+        const QString text = QString::fromUtf8(data);
+        // Saving would destroy anything that isn't UTF-8.
+        const bool editable = text.toUtf8() == data;
+        callBack(callback, error, QVariantMap{{QStringLiteral("text"), text}, {QStringLiteral("editable"), editable},
+                                              {QStringLiteral("etag"), QString::fromLatin1(reply->rawHeader("ETag"))}});
+    });
+}
+
+void Client::saveText(QObject *page, const QString &path, const QString &etag, const QString &text,
+                      const QJSValue &callback)
+{
+    QNetworkRequest r = request(davUrl(filesRoot() + path));
+    r.setRawHeader("If-Match", etag.toUtf8());
+    r.setRawHeader("Content-Type", "application/octet-stream");
+    const QPointer<QObject> guard(page);
+    send("PUT", r, text.toUtf8(), this, [this, guard, path, callback](QNetworkReply *reply) {
+        if (ok(reply))
+            emit folderChanged(Dav::parentPath(path));
+        if (guard)
+            callBack(callback, errorText(reply), QString::fromLatin1(reply->rawHeader("ETag")));
+    });
+}
+
+void Client::comments(QObject *page, const QString &fileId, const QJSValue &callback)
+{
+    const QByteArray body = "<?xml version=\"1.0\"?><oc:filter-comments xmlns:oc=\"http://owncloud.org/ns\">"
+                            "<oc:limit>100</oc:limit><oc:offset>0</oc:offset></oc:filter-comments>";
+    send("REPORT", request(davUrl(QStringLiteral("/remote.php/dav/comments/files/") + fileId)), body, page,
+         [callback](QNetworkReply *reply) {
+        QVariantList list;
+        for (const QVariant &v : Dav::parseProps(reply->readAll())) {
+            const QVariantMap m = v.toMap();
+            if (m.value(QStringLiteral("verb")).toString() != QLatin1String("comment"))
+                continue;
+            QDateTime date = QDateTime::fromString(m.value(QStringLiteral("creationDateTime")).toString().trimmed(),
+                                                   Qt::RFC2822Date);
+            if (!date.isValid()) {
+                date = QLocale::c().toDateTime(m.value(QStringLiteral("creationDateTime")).toString(),
+                                               QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'"));
+                date.setTimeSpec(Qt::UTC);
+            }
+            list.append(QVariantMap{{QStringLiteral("text"), m.value(QStringLiteral("message"))},
+                                    {QStringLiteral("author"), m.value(QStringLiteral("actorDisplayName"))},
+                                    {QStringLiteral("user"), m.value(QStringLiteral("actorId"))},
+                                    {QStringLiteral("date"), date}});
+        }
+        callBack(callback, errorText(reply), list);
+    });
+}
+
+void Client::addComment(QObject *page, const QString &fileId, const QString &text, const QJSValue &callback)
+{
+    QNetworkRequest r = request(davUrl(QStringLiteral("/remote.php/dav/comments/files/") + fileId));
+    r.setRawHeader("Content-Type", "application/json");
+    const QJsonObject body{{QStringLiteral("actorType"), QStringLiteral("users")},
+                           {QStringLiteral("verb"), QStringLiteral("comment")}, {QStringLiteral("message"), text}};
+    simple("POST", r, QJsonDocument(body).toJson(QJsonDocument::Compact), page, {}, callback);
+}
+
+void Client::versions(QObject *page, const QString &fileId, const QJSValue &callback)
+{
+    const QByteArray body = "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getcontentlength/>"
+                            "<d:getlastmodified/></d:prop></d:propfind>";
+    QNetworkRequest r = request(davUrl(QStringLiteral("/remote.php/dav/versions/") + m_user
+                                       + QStringLiteral("/versions/") + fileId));
+    r.setRawHeader("Depth", "1");
+    send("PROPFIND", r, body, page, [callback](QNetworkReply *reply) {
+        QVariantList list;
+        for (const QVariant &v : Dav::parseProps(reply->readAll())) {
+            const QVariantMap m = v.toMap();
+            const QString href = m.value(QStringLiteral("href")).toString();
+            const QString id = href.mid(href.lastIndexOf(QLatin1Char('/')) + 1); // when it was made
+            bool ok = false;
+            const qint64 seconds = id.toLongLong(&ok);
+            if (!ok || !m.contains(QStringLiteral("getcontentlength")))
+                continue; // the folder itself
+            list.prepend(QVariantMap{{QStringLiteral("id"), id},
+                                     {QStringLiteral("date"), QDateTime::fromMSecsSinceEpoch(seconds * 1000)},
+                                     {QStringLiteral("size"), m.value(QStringLiteral("getcontentlength")).toLongLong()}});
+        }
+        std::sort(list.begin(), list.end(), [](const QVariant &a, const QVariant &b) {
+            return a.toMap().value(QStringLiteral("date")).toDateTime() > b.toMap().value(QStringLiteral("date")).toDateTime();
+        });
+        callBack(callback, errorText(reply), list);
+    });
+}
+
+void Client::restoreVersion(QObject *page, const QString &fileId, const QString &version, const QString &path,
+                            const QJSValue &callback)
+{
+    const QString root = QStringLiteral("/remote.php/dav/versions/") + m_user;
+    QNetworkRequest r = request(davUrl(root + QStringLiteral("/versions/") + fileId + QLatin1Char('/') + version));
+    r.setRawHeader("Destination", davUrl(root + QStringLiteral("/restore/target")).toEncoded());
+    simple("MOVE", r, QByteArray(), page, {Dav::parentPath(path)}, callback);
+}
+
+void Client::setLocked(QObject *page, const QString &path, bool on, const QJSValue &callback)
+{
+    QNetworkRequest r = request(davUrl(filesRoot() + path));
+    r.setRawHeader("X-User-Lock", "1");
+    simple(on ? "LOCK" : "UNLOCK", r, QByteArray(), page, {Dav::parentPath(path)}, callback);
 }
 
 QString Client::previewUrl(const QString &fileId, const QString &etag, int size, bool crop) const

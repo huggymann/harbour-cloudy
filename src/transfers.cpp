@@ -1,0 +1,826 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "transfers.h"
+
+#include <utime.h>
+
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QStandardPaths>
+#include <QUuid>
+
+#include "client.h"
+#include "davparser.h"
+#include "http.h"
+#include "network.h"
+#include "settings.h"
+
+namespace {
+
+const qint64 Chunk = 10 * 1024 * 1024; // the server takes 5 MB to 5 GB, at most 10000 of them
+
+// A window of a file as the body of one chunk, so that nothing is held in memory.
+class FilePart : public QIODevice
+{
+public:
+    FilePart(const QString &path, qint64 offset, qint64 length)
+        : m_file(path), m_offset(offset), m_length(length)
+    {
+        if (m_file.open(QIODevice::ReadOnly) && m_file.seek(offset))
+            open(QIODevice::ReadOnly | QIODevice::Unbuffered);
+    }
+    qint64 size() const override { return m_length; }
+    bool seek(qint64 pos) override { return QIODevice::seek(pos) && m_file.seek(m_offset + pos); }
+
+protected:
+    qint64 readData(char *data, qint64 max) override
+    {
+        const qint64 left = m_length - (m_file.pos() - m_offset);
+        return left <= 0 ? -1 : m_file.read(data, qMin(max, left));
+    }
+    qint64 writeData(const char *, qint64) override { return -1; }
+
+private:
+    QFile m_file;
+    qint64 m_offset;
+    qint64 m_length;
+};
+
+QByteArray mtime(const QString &path)
+{
+    return QByteArray::number(QFileInfo(path).lastModified().toMSecsSinceEpoch() / 1000);
+}
+
+bool run(QSqlQuery &q)
+{
+    if (q.exec())
+        return true;
+    qWarning("cloudy: database: %s", qPrintable(q.lastError().text()));
+    return false;
+}
+
+} // namespace
+
+Transfers::Transfers(Client *client, Settings *settings, Network *network, QObject *parent)
+    : QAbstractListModel(parent)
+    , m_client(client)
+    , m_settings(settings)
+    , m_network(network)
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(dir);
+    m_db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("transfers"));
+    m_db.setDatabaseName(dir + QStringLiteral("/transfers.sqlite"));
+    if (!m_db.open())
+        qWarning("cloudy: database: %s", qPrintable(m_db.lastError().text()));
+    QSqlQuery q(m_db);
+    q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS transfers (id INTEGER PRIMARY KEY, account TEXT, "
+                          "upload INTEGER, local TEXT, remote TEXT, size INTEGER, state TEXT, error TEXT, "
+                          "etag TEXT, fileid TEXT, chunks TEXT, replace INTEGER)"));
+    q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS files (account TEXT, remote TEXT, local TEXT, etag TEXT, "
+                          "size INTEGER, PRIMARY KEY (account, remote))"));
+
+    m_retry.setSingleShot(true);
+    connect(&m_retry, &QTimer::timeout, this, &Transfers::next);
+    connect(m_client, &Client::accountChanged, this, &Transfers::load);
+    connect(m_network, &Network::changed, this, [this]() {
+        if (paused() && m_current)
+            stop();
+        next();
+        emit changed();
+    });
+    connect(m_settings, &Settings::wifiOnlyChanged, this, [this]() {
+        if (paused() && m_current)
+            stop();
+        next();
+        emit changed();
+    });
+}
+
+Transfers::~Transfers()
+{
+    if (m_reply)
+        m_reply->disconnect(this);
+}
+
+int Transfers::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : m_items.size();
+}
+
+QVariant Transfers::data(const QModelIndex &index, int role) const
+{
+    if (index.row() < 0 || index.row() >= m_items.size())
+        return QVariant();
+    const Transfer &t = m_items.at(index.row());
+    switch (role) {
+    case NameRole: return t.remote.mid(t.remote.lastIndexOf(QLatin1Char('/')) + 1);
+    case UploadRole: return t.upload;
+    case LocalRole: return t.local;
+    case RemoteRole: return t.remote;
+    case SizeRole: return t.size;
+    case DoneRole: return t.done;
+    case StateRole: return t.state;
+    case ErrorRole: return t.error;
+    default: return QVariant();
+    }
+}
+
+QHash<int, QByteArray> Transfers::roleNames() const
+{
+    return {{NameRole, "name"}, {UploadRole, "isUpload"}, {LocalRole, "local"}, {RemoteRole, "remote"},
+            {SizeRole, "size"}, {DoneRole, "done"}, {StateRole, "transferState"}, {ErrorRole, "error"}};
+}
+
+int Transfers::openCount() const
+{
+    int n = 0;
+    for (const Transfer &t : m_items)
+        n += t.state == QLatin1String("waiting") || t.state == QLatin1String("active");
+    return n;
+}
+
+int Transfers::problemCount() const
+{
+    int n = 0;
+    for (const Transfer &t : m_items)
+        n += t.state == QLatin1String("conflict") || t.state == QLatin1String("failed");
+    return n;
+}
+
+bool Transfers::paused() const
+{
+    return m_settings->wifiOnly() && m_network->mobile();
+}
+
+double Transfers::progress() const
+{
+    for (const Transfer &t : m_items) {
+        if (t.id == m_current)
+            return t.size > 0 ? double(t.done) / t.size : 0;
+    }
+    return 0;
+}
+
+// --- the stored queue
+
+void Transfers::load()
+{
+    stop();
+    beginResetModel();
+    m_items.clear();
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT id, upload, local, remote, size, state, error, etag, fileid, chunks, replace "
+                             "FROM transfers WHERE account = ? ORDER BY id"));
+    q.addBindValue(m_client->accountId());
+    run(q);
+    while (q.next()) {
+        Transfer t;
+        t.id = q.value(0).toInt();
+        t.upload = q.value(1).toBool();
+        t.local = q.value(2).toString();
+        t.remote = q.value(3).toString();
+        t.size = q.value(4).toLongLong();
+        t.state = q.value(5).toString();
+        t.error = q.value(6).toString();
+        t.etag = q.value(7).toString();
+        t.fileId = q.value(8).toString();
+        t.chunks = q.value(9).toString();
+        t.replace = q.value(10).toBool();
+        if (t.state == QLatin1String("active"))
+            t.state = QStringLiteral("waiting");
+        m_items.append(t);
+    }
+    endResetModel();
+    emit changed();
+    next();
+}
+
+void Transfers::add(Transfer t)
+{
+    for (const Transfer &other : m_items) { // already on its way
+        if (other.upload == t.upload && other.remote == t.remote && other.local == t.local
+            && other.state != QLatin1String("done") && other.state != QLatin1String("failed"))
+            return;
+    }
+    t.state = QStringLiteral("waiting");
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("INSERT INTO transfers (account, upload, local, remote, size, state, error, etag, "
+                             "fileid, chunks, replace) VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, '', 0)"));
+    for (const QVariant &v : {QVariant(m_client->accountId()), QVariant(t.upload), QVariant(t.local),
+                              QVariant(t.remote), QVariant(t.size), QVariant(t.state), QVariant(t.etag),
+                              QVariant(t.fileId)})
+        q.addBindValue(v);
+    if (!run(q))
+        return;
+    t.id = q.lastInsertId().toInt();
+    beginInsertRows(QModelIndex(), m_items.size(), m_items.size());
+    m_items.append(t);
+    endInsertRows();
+    emit changed();
+    next();
+}
+
+void Transfers::save(const Transfer &t)
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("UPDATE transfers SET remote = ?, size = ?, state = ?, error = ?, etag = ?, chunks = ?, "
+                             "replace = ? WHERE id = ?"));
+    for (const QVariant &v : {QVariant(t.remote), QVariant(t.size), QVariant(t.state), QVariant(t.error),
+                              QVariant(t.etag), QVariant(t.chunks), QVariant(t.replace), QVariant(t.id)})
+        q.addBindValue(v);
+    run(q);
+}
+
+void Transfers::forget(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0)
+        return;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("DELETE FROM transfers WHERE id = ?"));
+    q.addBindValue(id);
+    run(q);
+    beginRemoveRows(QModelIndex(), row, row);
+    m_items.removeAt(row);
+    endRemoveRows();
+    emit changed();
+}
+
+int Transfers::rowOf(int id) const
+{
+    for (int i = 0; i < m_items.size(); ++i) {
+        if (m_items.at(i).id == id)
+            return i;
+    }
+    return -1;
+}
+
+Transfer *Transfers::find(int id)
+{
+    const int row = rowOf(id);
+    return row < 0 ? nullptr : &m_items[row];
+}
+
+void Transfers::touch(int id)
+{
+    const int row = rowOf(id);
+    if (row >= 0)
+        emit dataChanged(index(row), index(row));
+}
+
+// --- what the user does
+
+void Transfers::upload(const QUrl &file, const QString &folder)
+{
+    const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
+    const QFileInfo info(path);
+    if (!info.isFile())
+        return;
+    Transfer t;
+    t.upload = true;
+    t.local = info.absoluteFilePath();
+    t.remote = Dav::joinPath(folder, info.fileName());
+    t.size = info.size();
+    add(t);
+}
+
+void Transfers::download(const QVariantMap &entry)
+{
+    const QString path = entry.value(QStringLiteral("path")).toString();
+    if (entry.value(QStringLiteral("isDir")).toBool()) {
+        QNetworkRequest r = m_client->request(m_client->davUrl(m_client->filesRoot() + path));
+        r.setRawHeader("Depth", "1");
+        m_client->send("PROPFIND", r, Dav::propfindBody(), this, [this, path](QNetworkReply *reply) {
+            if (!Client::ok(reply)) {
+                emit failed(path, Client::errorText(reply));
+                return;
+            }
+            for (const FileEntry &e : Dav::parse(reply->readAll(), m_client->filesRoot())) {
+                // Only what is really below this folder, or a wrong answer would loop forever.
+                if (e.path.startsWith(path + QLatin1Char('/')) && !e.encrypted)
+                    download(e.toMap());
+            }
+        });
+        return;
+    }
+    if (!localFile(entry).isEmpty()) {
+        emit downloaded(path, localFile(entry));
+        return;
+    }
+    Transfer t;
+    t.local = localPath(base(), path);
+    t.remote = path;
+    t.size = entry.value(QStringLiteral("size")).toLongLong();
+    t.etag = entry.value(QStringLiteral("etag")).toString();
+    t.fileId = entry.value(QStringLiteral("fileId")).toString();
+    if (t.local.isEmpty()) {
+        //% "This file name can't be used on the phone"
+        emit failed(path, qtTrId("cloudy-transfer-name"));
+        return;
+    }
+    add(t);
+}
+
+void Transfers::cancel(int row)
+{
+    if (row < 0 || row >= m_items.size())
+        return;
+    const Transfer t = m_items.at(row);
+    if (t.id == m_current)
+        stop();
+    if (!t.upload && t.state != QLatin1String("done"))
+        QFile::remove(t.local + QStringLiteral(".part"));
+    if (!t.chunks.isEmpty() && t.state != QLatin1String("done"))
+        m_client->send("DELETE", m_client->request(m_client->davUrl(chunkRoot(t))), QByteArray(), this,
+                       [](QNetworkReply *) {});
+    forget(t.id);
+    next();
+}
+
+void Transfers::retry(int row)
+{
+    if (row < 0 || row >= m_items.size() || m_items.at(row).state != QLatin1String("failed"))
+        return;
+    Transfer &t = m_items[row];
+    t.state = QStringLiteral("waiting");
+    t.error.clear();
+    save(t);
+    touch(t.id);
+    emit changed();
+    next();
+}
+
+void Transfers::resolve(int row, const QString &choice)
+{
+    if (row < 0 || row >= m_items.size() || m_items.at(row).state != QLatin1String("conflict"))
+        return;
+    Transfer &t = m_items[row];
+    if (choice == QLatin1String("replace"))
+        t.replace = true;
+    else
+        // The time makes it free in practice; if not, it is a conflict again.
+        t.remote = numbered(t.remote, QDateTime::currentDateTime().toString(QStringLiteral("hhmmss")).toInt());
+    t.state = QStringLiteral("waiting");
+    t.error.clear();
+    save(t);
+    touch(t.id);
+    emit changed();
+    next();
+}
+
+void Transfers::clearFinished()
+{
+    for (int i = m_items.size() - 1; i >= 0; --i) {
+        if (m_items.at(i).state == QLatin1String("done"))
+            forget(m_items.at(i).id);
+    }
+}
+
+// --- the copies on the phone
+
+QString Transfers::base() const
+{
+    QString account = m_client->user() + QLatin1Char('@') + QUrl(m_client->server()).host();
+    account.replace(QLatin1Char('/'), QLatin1Char('_'));
+    return QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + QStringLiteral("/Cloudy/") + account;
+}
+
+QString Transfers::localPath(const QString &base, const QString &remote)
+{
+    const QStringList parts = remote.split(QLatin1Char('/'), QString::SkipEmptyParts);
+    for (const QString &part : parts) {
+        if (part == QLatin1String("..") || part == QLatin1String(".") || part.contains(QChar(0))
+            || part.toUtf8().size() > 250)
+            return QString();
+    }
+    return parts.isEmpty() ? QString() : base + QLatin1Char('/') + parts.join(QLatin1Char('/'));
+}
+
+QString Transfers::localFile(const QVariantMap &entry) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT local, size FROM files WHERE account = ? AND remote = ? AND etag = ?"));
+    q.addBindValue(m_client->accountId());
+    q.addBindValue(entry.value(QStringLiteral("path")));
+    q.addBindValue(entry.value(QStringLiteral("etag")));
+    if (!run(q) || !q.next())
+        return QString();
+    const QFileInfo info(q.value(0).toString());
+    return info.isFile() && info.size() == q.value(1).toLongLong() ? info.filePath() : QString();
+}
+
+QVariantList Transfers::localFiles() const
+{
+    QVariantList list;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT remote, local FROM files WHERE account = ? ORDER BY remote"));
+    q.addBindValue(m_client->accountId());
+    run(q);
+    while (q.next()) {
+        const QFileInfo info(q.value(1).toString());
+        if (info.isFile())
+            list.append(QVariantMap{{QStringLiteral("path"), q.value(0)}, {QStringLiteral("local"), info.filePath()},
+                                    {QStringLiteral("name"), info.fileName()}, {QStringLiteral("size"), info.size()},
+                                    {QStringLiteral("modified"), info.lastModified()}});
+    }
+    return list;
+}
+
+void Transfers::removeLocal(const QString &remote)
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT local FROM files WHERE account = ? AND remote = ?"));
+    q.addBindValue(m_client->accountId());
+    q.addBindValue(remote);
+    if (run(q) && q.next())
+        QFile::remove(q.value(0).toString());
+    q.prepare(QStringLiteral("DELETE FROM files WHERE account = ? AND remote = ?"));
+    q.addBindValue(m_client->accountId());
+    q.addBindValue(remote);
+    run(q);
+    emit changed();
+}
+
+// --- running
+
+void Transfers::next()
+{
+    if (m_current || !m_client->ready() || paused() || m_retry.isActive())
+        return;
+    for (Transfer &t : m_items) {
+        if (t.state != QLatin1String("waiting"))
+            continue;
+        t.state = QStringLiteral("active");
+        t.done = 0;
+        m_current = t.id;
+        touch(t.id);
+        emit changed();
+        if (t.upload)
+            startUpload(&t);
+        else
+            startDownload(&t);
+        return;
+    }
+}
+
+void Transfers::stop()
+{
+    m_retry.stop();
+    if (m_reply) {
+        m_reply->disconnect(this);
+        m_reply->abort();
+        m_reply->deleteLater();
+        m_reply = nullptr;
+    }
+    if (Transfer *t = find(m_current)) {
+        t->state = QStringLiteral("waiting");
+        touch(t->id);
+    }
+    m_current = 0;
+    emit changed();
+}
+
+void Transfers::finish(int id, const QString &state, const QString &error)
+{
+    Transfer *t = find(id);
+    if (!t || id != m_current)
+        return;
+    t->state = state;
+    t->error = error;
+    save(*t);
+    m_current = 0;
+    m_attempts = 0;
+    const Transfer copy = *t;
+    touch(id);
+    emit changed();
+    if (state == QLatin1String("conflict"))
+        emit conflict(copy.remote);
+    else if (state == QLatin1String("failed"))
+        emit failed(copy.remote, error);
+    else if (copy.upload)
+        emit uploaded(copy.remote);
+    else
+        emit downloaded(copy.remote, copy.local);
+    if (copy.upload && state == QLatin1String("done"))
+        emit m_client->folderChanged(Dav::parentPath(copy.remote));
+    // Not from here: a listener may have changed the queue.
+    QTimer::singleShot(0, this, &Transfers::next);
+}
+
+void Transfers::failReply(int id, QNetworkReply *reply)
+{
+    const int code = Client::status(reply);
+    // The network went away or the server is busy: wait and go on where it stopped.
+    if ((code == 0 || code == 423 || code == 429 || code == 502 || code == 503 || code == 504) && m_attempts < 5) {
+        const int attempt = ++m_attempts;
+        stop();
+        m_retry.start(2000 << attempt);
+        return;
+    }
+    finish(id, QStringLiteral("failed"), Client::errorText(reply));
+}
+
+QNetworkReply *Transfers::watch(int id, QNetworkReply *reply, std::function<void(QNetworkReply *)> done, int timeout)
+{
+    m_reply = reply;
+    Http::setTimeout(reply, timeout);
+    connect(reply, &QNetworkReply::finished, this, [this, id, reply, done]() {
+        reply->deleteLater();
+        if (id != m_current || reply != m_reply)
+            return;
+        m_reply = nullptr;
+        done(reply);
+    });
+    return reply;
+}
+
+void Transfers::startDownload(Transfer *t)
+{
+    const int id = t->id;
+    QDir().mkpath(QFileInfo(t->local).path());
+    auto *file = new QFile(t->local + QStringLiteral(".part"));
+    const qint64 have = file->size() < t->size ? file->size() : 0;
+    if (!file->open(have ? QIODevice::Append : QIODevice::WriteOnly)) {
+        delete file;
+        //% "The file can't be saved on the phone"
+        finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-write"));
+        return;
+    }
+    QNetworkRequest r = m_client->request(m_client->davUrl(m_client->filesRoot() + t->remote));
+    r.setRawHeader("Accept-Encoding", "identity");
+    // This version only: parts of two versions must never end up in one file.
+    r.setRawHeader("If-Match", t->etag.toUtf8());
+    if (have)
+        r.setRawHeader("Range", "bytes=" + QByteArray::number(have) + '-');
+    t->done = have;
+    QNetworkReply *reply = Http::manager()->get(r);
+    file->setParent(reply);
+    reply->setReadBufferSize(1024 * 1024);
+    const auto write = [this, id, reply, file, have]() {
+        Transfer *t = find(id);
+        const int code = Client::status(reply);
+        if (!t || (code != 200 && code != 206))
+            return true;
+        if (code == 200 && have && t->done == have) { // the server ignored the range
+            file->resize(0);
+            t->done = 0;
+        }
+        const QByteArray data = reply->readAll();
+        if (file->write(data) != data.size())
+            return false;
+        t->done += data.size();
+        touch(id);
+        emit progressChanged();
+        return true;
+    };
+    connect(reply, &QNetworkReply::readyRead, this, [this, id, reply, write]() {
+        if (reply == m_reply && !write()) {
+            finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-write"));
+            reply->abort();
+        }
+    });
+    watch(id, reply, [this, id, file, write](QNetworkReply *reply) {
+        Transfer *t = find(id);
+        const int code = Client::status(reply);
+        if (code == 412 || code == 416) {
+            file->resize(0);
+            //% "The file was changed on the server. Refresh the folder and try again"
+            finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-changed"));
+            return;
+        }
+        if (!Client::ok(reply)) {
+            file->flush();
+            failReply(id, reply);
+            return;
+        }
+        if (!write() || !file->flush() || file->size() != t->size) {
+            file->resize(0);
+            finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-write"));
+            return;
+        }
+        file->close();
+        QFile::remove(t->local);
+        if (!file->rename(t->local)) {
+            finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-write"));
+            return;
+        }
+        const QDateTime modified = reply->header(QNetworkRequest::LastModifiedHeader).toDateTime();
+        if (modified.isValid()) {
+            struct utimbuf times;
+            times.actime = times.modtime = time_t(modified.toMSecsSinceEpoch() / 1000);
+            utime(QFile::encodeName(t->local).constData(), &times);
+        }
+        QSqlQuery q(m_db);
+        q.prepare(QStringLiteral("INSERT OR REPLACE INTO files (account, remote, local, etag, size) VALUES (?, ?, ?, ?, ?)"));
+        for (const QVariant &v : {QVariant(m_client->accountId()), QVariant(t->remote), QVariant(t->local),
+                                  QVariant(t->etag), QVariant(t->size)})
+            q.addBindValue(v);
+        run(q);
+        finish(id, QStringLiteral("done"));
+    });
+}
+
+qint64 Transfers::chunkSize(qint64 size)
+{
+    if (size <= 2 * Chunk)
+        return 0;
+    return qMax(Chunk, size / 9000 + 1);
+}
+
+QString Transfers::chunkRoot(const Transfer &t) const
+{
+    return QStringLiteral("/remote.php/dav/uploads/") + m_client->user() + QLatin1Char('/') + t.chunks;
+}
+
+void Transfers::startUpload(Transfer *t)
+{
+    const int id = t->id;
+    const QFileInfo info(t->local);
+    if (!info.isFile() || !info.isReadable()) {
+        //% "The file is no longer on the phone"
+        finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-gone"));
+        return;
+    }
+    if (info.size() != t->size) { // changed since: chunks already sent are worthless
+        t->size = info.size();
+        t->chunks.clear();
+        save(*t);
+    }
+    // Is the name taken? Asked before sending anything, so that a conflict costs no data.
+    QNetworkRequest r = m_client->request(m_client->davUrl(m_client->filesRoot() + t->remote));
+    r.setRawHeader("Depth", "0");
+    watch(id, Http::manager()->sendCustomRequest(r, "PROPFIND"), [this, id](QNetworkReply *reply) {
+        Transfer *t = find(id);
+        const int code = Client::status(reply);
+        if (code == 404) {
+            t->etag.clear();
+        } else if (Client::ok(reply)) {
+            const QList<FileEntry> there = Dav::parse(reply->readAll(), m_client->filesRoot());
+            if (!t->replace || there.isEmpty() || there.first().isDir) {
+                finish(id, QStringLiteral("conflict"));
+                return;
+            }
+            t->etag = there.first().etag;
+        } else {
+            failReply(id, reply);
+            return;
+        }
+        if (chunkSize(t->size))
+            listChunks(id);
+        else
+            putWhole(id);
+    });
+}
+
+void Transfers::putWhole(int id)
+{
+    Transfer *t = find(id);
+    QNetworkRequest r = m_client->request(m_client->davUrl(m_client->filesRoot() + t->remote));
+    r.setRawHeader("Content-Type", "application/octet-stream");
+    r.setRawHeader("X-OC-Mtime", mtime(t->local));
+    if (t->etag.isEmpty())
+        r.setRawHeader("If-None-Match", "*");
+    else
+        r.setRawHeader("If-Match", t->etag.toUtf8());
+    auto *file = new QFile(t->local);
+    file->open(QIODevice::ReadOnly);
+    QNetworkReply *reply = Http::manager()->put(r, file);
+    file->setParent(reply);
+    connect(reply, &QNetworkReply::uploadProgress, this, [this, id](qint64 sent, qint64) {
+        if (Transfer *t = find(id)) {
+            t->done = sent;
+            touch(id);
+            emit progressChanged();
+        }
+    });
+    watch(id, reply, [this, id](QNetworkReply *reply) {
+        if (Client::status(reply) == 412)
+            finish(id, QStringLiteral("conflict"));
+        else if (Client::ok(reply))
+            finish(id, QStringLiteral("done"));
+        else
+            failReply(id, reply);
+    });
+}
+
+// Which chunks does the server have from an earlier try? They are named 00001, 00002, …
+void Transfers::listChunks(int id)
+{
+    Transfer *t = find(id);
+    const QByteArray destination = m_client->davUrl(m_client->filesRoot() + t->remote).toEncoded();
+    if (t->chunks.isEmpty()) {
+        t->chunks = QStringLiteral("cloudy-") + QUuid::createUuid().toString().mid(1, 36);
+        save(*t);
+        QNetworkRequest r = m_client->request(m_client->davUrl(chunkRoot(*t)));
+        r.setRawHeader("Destination", destination);
+        watch(id, Http::manager()->sendCustomRequest(r, "MKCOL"), [this, id](QNetworkReply *reply) {
+            if (Client::ok(reply)) {
+                putChunk(id);
+                return;
+            }
+            Transfer *t = find(id);
+            t->chunks.clear();
+            save(*t);
+            failReply(id, reply);
+        });
+        return;
+    }
+    QNetworkRequest r = m_client->request(m_client->davUrl(chunkRoot(*t)));
+    r.setRawHeader("Depth", "1");
+    watch(id, Http::manager()->sendCustomRequest(r, "PROPFIND"), [this, id](QNetworkReply *reply) {
+        Transfer *t = find(id);
+        if (Client::status(reply) == 404) { // the server cleans up after a day
+            t->chunks.clear();
+            listChunks(id);
+            return;
+        }
+        if (!Client::ok(reply)) {
+            failReply(id, reply);
+            return;
+        }
+        QHash<int, qint64> sizes;
+        for (const FileEntry &e : Dav::parse(reply->readAll(), chunkRoot(*t)))
+            sizes.insert(e.name.toInt(), e.size);
+        const qint64 chunk = chunkSize(t->size);
+        int n = 1;
+        while (qint64(n) * chunk < t->size && sizes.value(n) == chunk)
+            ++n;
+        t->done = qint64(n - 1) * chunk;
+        putChunk(id);
+    });
+}
+
+void Transfers::putChunk(int id)
+{
+    Transfer *t = find(id);
+    if (t->done >= t->size) {
+        joinChunks(id);
+        return;
+    }
+    const qint64 chunk = chunkSize(t->size);
+    const qint64 offset = t->done;
+    const qint64 length = qMin(chunk, t->size - offset);
+    const QString name = QStringLiteral("%1").arg(offset / chunk + 1, 5, 10, QLatin1Char('0'));
+    auto *part = new FilePart(t->local, offset, length);
+    if (!part->isOpen() || QFileInfo(t->local).size() != t->size) {
+        delete part;
+        finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-gone"));
+        return;
+    }
+    QNetworkRequest r = m_client->request(m_client->davUrl(chunkRoot(*t) + QLatin1Char('/') + name));
+    r.setRawHeader("Content-Type", "application/octet-stream");
+    r.setRawHeader("Destination", m_client->davUrl(m_client->filesRoot() + t->remote).toEncoded());
+    r.setRawHeader("OC-Total-Length", QByteArray::number(t->size));
+    r.setHeader(QNetworkRequest::ContentLengthHeader, length);
+    QNetworkReply *reply = Http::manager()->put(r, part);
+    part->setParent(reply);
+    connect(reply, &QNetworkReply::uploadProgress, this, [this, id, offset](qint64 sent, qint64) {
+        if (Transfer *t = find(id)) {
+            t->done = offset + sent;
+            touch(id);
+            emit progressChanged();
+        }
+    });
+    watch(id, reply, [this, id, offset, length](QNetworkReply *reply) {
+        if (!Client::ok(reply)) {
+            failReply(id, reply);
+            return;
+        }
+        m_attempts = 0;
+        find(id)->done = offset + length;
+        putChunk(id);
+    });
+}
+
+void Transfers::joinChunks(int id)
+{
+    Transfer *t = find(id);
+    QNetworkRequest r = m_client->request(m_client->davUrl(chunkRoot(*t) + QStringLiteral("/.file")));
+    r.setRawHeader("Destination", m_client->davUrl(m_client->filesRoot() + t->remote).toEncoded());
+    r.setRawHeader("OC-Total-Length", QByteArray::number(t->size));
+    r.setRawHeader("X-OC-Mtime", mtime(t->local));
+    r.setRawHeader("Overwrite", t->etag.isEmpty() ? "F" : "T");
+    // Putting a large file together takes the server a while.
+    watch(id, Http::manager()->sendCustomRequest(r, "MOVE"), [this, id](QNetworkReply *reply) {
+        if (Client::status(reply) == 412)
+            finish(id, QStringLiteral("conflict"));
+        else if (Client::ok(reply))
+            finish(id, QStringLiteral("done"));
+        else
+            failReply(id, reply);
+    }, 15 * 60 * 1000);
+}
+
+QString Transfers::numbered(const QString &path, int n)
+{
+    const int slash = path.lastIndexOf(QLatin1Char('/'));
+    const int dot = path.lastIndexOf(QLatin1Char('.'));
+    const int at = dot > slash + 1 ? dot : path.size();
+    return path.left(at) + QStringLiteral(" (%1)").arg(n) + path.mid(at);
+}

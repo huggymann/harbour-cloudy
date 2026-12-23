@@ -1,0 +1,6 @@
+/RPMS/
+/build/
+*.pro.user
+*.qm
+.local/
+/tests/build/

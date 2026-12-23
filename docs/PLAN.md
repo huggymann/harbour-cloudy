@@ -81,7 +81,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 4 | Image viewer, player, text view and editor | Each type opens from the list | done |
 | 5 | Sharing, comments, versions, trash, activity, notifications | A share made in Cloudy opens elsewhere | done; see the note |
 | 6 | Auto upload, settings, app lock, cover, German and English | All settings take effect | done; see the note |
-| 7 | README, screenshots, CI, release workflow, Store and Chum checklists | CI green for three architectures | in progress |
+| 7 | README, screenshots, CI, release workflow, Store and Chum checklists | CI green for three architectures | done; no release yet |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

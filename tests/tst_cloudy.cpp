@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QtTest>
 
+#include "autoupload.h"
 #include "client.h"
 #include "davparser.h"
 #include "filemodel.h"
+#include "settings.h"
 #include "transfers.h"
 #include "tst_server.h"
 
@@ -91,6 +93,29 @@ private slots:
         QCOMPARE(Transfers::chunkSize(20 * mb + 1), 10 * mb);
         const qint64 huge = 500000 * mb;
         QVERIFY(huge / Transfers::chunkSize(huge) < 10000);
+    }
+    void pin()
+    {
+        Settings s;
+        s.setPin("1234");
+        QVERIFY(s.locked() && s.checkPin("1234") && !s.checkPin("12345") && !s.checkPin(""));
+        s.setPin("");
+        QVERIFY(!s.locked());
+    }
+    void newPhotos()
+    {
+        QTemporaryDir dir;
+        for (const char *name : {"a.jpg", "b.jpg"}) {
+            QFile f(dir.path() + "/" + name);
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write("x") == 1);
+            f.close();
+            QTest::qWait(20);
+        }
+        const qint64 first = QFileInfo(dir.path() + "/a.jpg").lastModified().toMSecsSinceEpoch();
+        const qint64 later = QDateTime::currentMSecsSinceEpoch() + 60000;
+        QCOMPARE(AutoUpload::newFiles({dir.path()}, first - 1, later).size(), 2);
+        QCOMPARE(AutoUpload::newFiles({dir.path()}, later, later + 1).size(), 0);
+        QVERIFY(AutoUpload::newFiles({dir.path(), "/nowhere"}, first - 1, later).first().fileName() == "a.jpg");
     }
     void sorting()
     {

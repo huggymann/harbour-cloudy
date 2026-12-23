@@ -11,6 +11,12 @@ ApplicationWindow {
     readonly property color accent: Theme.highlightFromColor(cloud.color, Theme.colorScheme)
     property var notifications: []
 
+    property double hiddenSince: 0 // when the app went to the background
+
+    function lock() {
+        if (settings.locked && pageStack.currentPage && !pageStack.currentPage.isLock)
+            pageStack.push(Qt.resolvedUrl("pages/LockPage.qml"), {}, PageStackAction.Immediate)
+    }
     function reset() {
         if (accounts.state === "none")
             pageStack.replaceAbove(null, Qt.resolvedUrl("pages/LoginPage.qml"), {}, PageStackAction.Immediate)
@@ -21,11 +27,12 @@ ApplicationWindow {
             var properties = dev[1] ? JSON.parse(dev[1]) : {}
             if (properties.stat) // the page wants the entry of this path
                 cloud.stat(app, properties.stat, function(error, entry) {
-                    pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), { entry: entry, entries: [entry] }, PageStackAction.Immediate)
+                    pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), dev[0] === "ImagePage.qml" ? { entries: [entry] } : { entry: entry }, PageStackAction.Immediate)
                 })
             else
                 pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), properties, PageStackAction.Immediate)
         }
+        lock()
     }
     // Shows a server error; use as the callback of file operations.
     function report(error) {
@@ -89,6 +96,15 @@ ApplicationWindow {
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
     Component.onCompleted: if (accounts.state !== "starting") reset()
 
+    Connections {
+        target: Qt.application
+        onActiveChanged: {
+            if (!Qt.application.active)
+                app.hiddenSince = Date.now()
+            else if (app.hiddenSince > 0 && Date.now() - app.hiddenSince > 60000)
+                app.lock()
+        }
+    }
     KeepAlive { enabled: transfers.active }
     Timer {
         running: cloud.ready

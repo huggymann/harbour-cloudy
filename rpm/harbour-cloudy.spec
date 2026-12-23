@@ -36,6 +36,10 @@ Categories:
 Custom:
   Repo: https://github.com/huggymann/harbour-cloudy
 PackageIcon: https://github.com/huggymann/harbour-cloudy/raw/main/icons/172x172/harbour-cloudy.png
+Screenshots:
+ - https://github.com/huggymann/harbour-cloudy/raw/main/docs/screenshots/files.png
+ - https://github.com/huggymann/harbour-cloudy/raw/main/docs/screenshots/media.png
+ - https://github.com/huggymann/harbour-cloudy/raw/main/docs/screenshots/details.png
 AIRating: V
 AINote: Written with Claude (Anthropic) under the maintainer's direction; tested on a phone
 Links:

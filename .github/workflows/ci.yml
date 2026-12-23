@@ -32,6 +32,8 @@ jobs:
           persist-credentials: false
       - name: Unit tests (Qt Test, in the SDK)
         run: scripts/test.sh
+      - name: German and English are complete
+        run: python3 scripts/check-translations.py
       - name: Release version is consistent
         run: scripts/release-version.sh
 

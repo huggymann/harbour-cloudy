@@ -60,7 +60,7 @@ Page {
                 width: parent.width
                 height: page.entry.hasPreview ? width * 0.6 : Theme.itemSizeHuge
                 onClicked: page.viewable ? app.view(page.entry, [page.entry]) : page.fetch("open")
-                FileIcon { anchors.fill: parent; entry: page.entry }
+                FileIcon { anchors.fill: parent; entry: page.entry; crop: false }
             }
             Item { width: 1; height: Theme.paddingMedium }
 

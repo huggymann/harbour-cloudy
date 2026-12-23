@@ -41,9 +41,9 @@ Item {
         asynchronous: true
         fillMode: icon.crop ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         clip: true
-        sourceSize.width: 256
+        sourceSize.width: icon.crop ? 256 : 1024
         source: icon.entry && !icon.entry.isDir && icon.entry.hasPreview && cloud.ready
-                ? cloud.previewUrl(icon.entry.fileId, icon.entry.etag, 256, true) : ""
+                ? cloud.previewUrl(icon.entry.fileId, icon.entry.etag, icon.crop ? 256 : 1024, icon.crop) : ""
     }
     Row {
         anchors { right: parent.right; bottom: parent.bottom }

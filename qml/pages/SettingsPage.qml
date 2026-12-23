@@ -59,6 +59,25 @@ Page {
                 checked: settings.wifiOnly
                 onCheckedChanged: settings.wifiOnly = checked
             }
+            TextSwitch {
+                //% "Upload new photos and videos"
+                text: qsTrId("cloudy-settings-autoupload")
+                //% "While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it."
+                description: qsTrId("cloudy-settings-autoupload-hint").arg(autoUpload.folder)
+                automaticCheck: false
+                checked: autoUpload.enabled
+                onClicked: autoUpload.enabled = !autoUpload.enabled
+            }
+            TextSwitch {
+                //% "Lock with a PIN"
+                text: qsTrId("cloudy-settings-lock")
+                //% "Asked at the start and after a minute in the background"
+                description: qsTrId("cloudy-settings-lock-hint")
+                automaticCheck: false
+                checked: settings.locked
+                onClicked: settings.locked ? settings.setPin("")
+                                           : pageStack.push(Qt.resolvedUrl("LockPage.qml"), { choose: true })
+            }
             ComboBox {
                 readonly property var values: ["", "de", "en"]
                 //% "Language"

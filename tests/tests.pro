@@ -4,7 +4,7 @@ TEMPLATE = app
 TARGET = tst_cloudy
 CONFIG += c++14 testcase console
 CONFIG -= app_bundle
-QT += testlib network qml sql
+QT += testlib network qml sql gui
 DEFINES += APP_VERSION=\\\"test\\\"
 include(../src/core.pri)
 SOURCES += tst_cloudy.cpp

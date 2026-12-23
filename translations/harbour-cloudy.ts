@@ -618,5 +618,41 @@
         <source>Same as the phone</source>
         <translation type="unfinished" />
     </message>
+    <message id="cloudy-lock-new">
+        <source>New PIN</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-lock-title">
+        <source>Cloudy is locked</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-lock-wrong">
+        <source>Wrong PIN</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-lock-digits">
+        <source>PIN, at least 4 digits</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-lock-pin">
+        <source>PIN</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-settings-autoupload">
+        <source>Upload new photos and videos</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-settings-autoupload-hint">
+        <source>While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it.</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-settings-lock">
+        <source>Lock with a PIN</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-settings-lock-hint">
+        <source>Asked at the start and after a minute in the background</source>
+        <translation type="unfinished" />
+    </message>
 </context>
 </TS>

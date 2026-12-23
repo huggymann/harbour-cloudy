@@ -21,12 +21,12 @@ Inventory from the Android source (`FileAction.kt`, `partial_drawer_entries.xml`
 | Login in the browser (2FA works) | Login flow v2 | Same, in the phone's browser; or by app password | 1 |
 | Several accounts | — | Account page, switch and remove | 1 |
 | All files: list, grid, sort, thumbnails, hidden files, folders first | WebDAV, `core/preview` | Same | 1 |
-| Offline folder listings | Room DB | SQLite cache, refreshed by ETag | 1 |
+| Offline folder listings | Room DB | The last answer for each folder is kept and shown first | 1 |
 | Favourites, recent, shared, media, search | WebDAV REPORT/SEARCH, OCS | Views from the main menu | 2 |
 | New folder, new text file, rename, delete, move, copy, favourite, details, multi-select | WebDAV | Same | 2 |
 | Upload files, photos, videos | WebDAV, chunked upload v2 | Sailfish pickers; upload queue with progress, retry, conflict choice | 3 |
 | Download, open with, send, export | WebDAV | Download queue; opens in Sailfish apps; Sailfish share sheet | 3 |
-| Keep a folder or file in sync / on device | WebDAV | "Available offline" for files; "On this phone" view | 3 |
+| Keep a folder or file in sync / on device | WebDAV | Downloads stay on the phone; "On this phone" view; no two-way sync yet | 3 |
 | Image, video, audio, text preview; text editing | WebDAV | Image viewer with zoom and swipe, media player, text view and editor | 4 |
 | Sharing: link, password, expiry, users, groups, e-mail, permissions | OCS `files_sharing` | Same | 5 |
 | Comments, versions, lock | WebDAV, OCS | Comments and versions on the details page; lock where the server supports it | 5 |
@@ -55,11 +55,10 @@ C++14 on Qt 5.6                          src/
    ├─ LoginFlow       login flow v2, app password check
    ├─ Client          authenticated WebDAV and OCS requests for one account
    ├─ DavParser       multistatus XML → file entries (pure, unit tested)
-   ├─ Database        SQLite: listings, offline files, transfers, auto upload state
-   ├─ FileModel       one listing: folder, favourites, recent, media, search, trash
-   ├─ Transfers       upload/download queue, chunking, conflicts, Wi-Fi only
-   ├─ OcsModel        shares, activity, notifications, comments
-   └─ PreviewProvider image://preview with authentication and a disk cache
+   ├─ FileModel       one list: folder, favourites, recent, media, search, trash; cached
+   ├─ Transfers       queue in SQLite, chunks, conflicts, files on the phone
+   ├─ AutoUpload      new camera photos and videos
+   └─ ImageNetwork    previews and avatars for QML's Image, with a disk cache
 ```
 
 Decisions: [0001 stack](decisions/0001-stack.md) · [0002 look](decisions/0002-look.md) ·
@@ -75,14 +74,18 @@ against a Nextcloud test server in Docker, and a commit.
 
 | Stage | Content | Done when | Status |
 |---|---|---|---|
-| 0 | Plan, decisions, skeleton, icon, Docker build, validator | App starts on the phone | in progress |
-| 1 | Login, accounts, browsing, sorting, grid, previews, offline listings | Log in and browse on the phone | open |
-| 2 | File operations, multi-select, favourites, recent, shared, media, search | Each operation is visible on the server | open |
-| 3 | Transfers: upload (chunked), download, conflicts, open, share, offline files | A file over 100 MB goes both ways intact | open |
-| 4 | Image viewer, player, text view and editor | Each type opens from the list | open |
-| 5 | Sharing, comments, versions, trash, activity, notifications | A share made in Cloudy opens elsewhere | open |
-| 6 | Auto upload, settings, app lock, cover, German and English | All settings take effect | open |
-| 7 | README, screenshots, CI, release workflow, Store and Chum checklists | CI green for three architectures | open |
+| 0 | Plan, decisions, skeleton, icon, Docker build, validator | App starts on the phone | done |
+| 1 | Login, accounts, browsing, sorting, grid, previews, offline listings | Log in and browse on the phone | done |
+| 2 | File operations, multi-select, favourites, recent, shared, media, search | Each operation is visible on the server | done; see the note |
+| 3 | Transfers: upload (chunked), download, conflicts, open, share, offline files | A file over 100 MB goes both ways intact | done; tested by checksum against Nextcloud 35 |
+| 4 | Image viewer, player, text view and editor | Each type opens from the list | done |
+| 5 | Sharing, comments, versions, trash, activity, notifications | A share made in Cloudy opens elsewhere | done; see the note |
+| 6 | Auto upload, settings, app lock, cover, German and English | All settings take effect | done; see the note |
+| 7 | README, screenshots, CI, release workflow, Store and Chum checklists | CI green for three architectures | in progress |
+
+Note: the pages were opened on the phone and the requests tested against a server, but not every
+button has been pressed on the phone. What is left is the list "Before a release" in
+[testing.md](testing.md).
 
 ## 4. Rules (Store and Chum)
 

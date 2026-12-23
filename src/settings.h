@@ -41,10 +41,16 @@ class Settings : public QObject
 
 public:
     explicit Settings(QObject *parent = nullptr);
+    // The app lock. Only a salted, slow hash of the PIN is stored; "" switches it off.
+    Q_PROPERTY(bool locked READ locked NOTIFY lockedChanged)
+    bool locked() const { return m_settings.contains(QStringLiteral("lock/hash")); }
+    Q_INVOKABLE void setPin(const QString &pin);
+    Q_INVOKABLE bool checkPin(const QString &pin) const;
     static QString filePath();
     QSettings &store() { return m_settings; }
 
 signals:
+    void lockedChanged();
     void languageChanged();
     void gridChanged();
     void sortByChanged();

@@ -1,0 +1,146 @@
+<img src="icons/172x172/harbour-cloudy.png" width="96" alt="Cloudy's icon: a white cloud with a blue sail on a blue square">
+
+# Cloudy
+
+**Your Nextcloud on Sailfish OS.** Browse, upload, download and share your files with a native
+app.
+
+[![CI](https://github.com/huggymann/harbour-cloudy/actions/workflows/ci.yml/badge.svg)](https://github.com/huggymann/harbour-cloudy/actions/workflows/ci.yml)
+[![Sailfish OS 5.1+](https://img.shields.io/badge/Sailfish%20OS-5.1%2B-1b9ac2)](#install)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ai-generated-white.svg">
+  <img alt="AI generated" src="docs/assets/ai-generated-black.svg" height="40">
+</picture>
+
+- 📁 **All your files**, as a list or a grid with previews
+- ⬆️ **Uploads and downloads** that continue after an interruption and never replace a file unasked
+- 🔗 **Sharing** by link or with people, with password and expiry date
+- 🖼️ **Pictures, videos, music and text** open in the app
+- 🔐 **Safe login** in your browser, also with two-factor login
+- 🇩🇪🇬🇧 **German and English**
+
+Cloudy follows the [Nextcloud Android app](https://github.com/nextcloud/android), rebuilt from
+scratch for Sailfish OS.
+
+> [!IMPORTANT]
+> Cloudy is **unofficial and not affiliated with Nextcloud GmbH**, **made with AI**, and **comes
+> with no warranty**. It is a first version: keep a backup of files you can't lose.
+
+## Screenshots
+
+<table>
+<tr>
+<td><img src="docs/screenshots/files.png" width="200" alt="The files: folders, documents and pictures with previews"></td>
+<td><img src="docs/screenshots/media.png" width="200" alt="All pictures and videos as a grid"></td>
+<td><img src="docs/screenshots/details.png" width="200" alt="A picture's page with everything you can do with it"></td>
+<td><img src="docs/screenshots/settings.png" width="200" alt="The settings"></td>
+</tr>
+</table>
+
+## Install
+
+Cloudy needs Sailfish OS 5.1 or newer and a Nextcloud server.
+
+There is no release yet. Until then, [build it](#build) and install the RPM for your phone
+(`aarch64` for the Xperia 10 II and newer, `armv7hl` for older phones):
+`devel-su pkcon install-local harbour-cloudy-<version>-1.aarch64.rpm`. The Jolla Store and
+SailfishOS:Chum are planned; Cloudy is built to the rules of both.
+
+Then enter your server's address. Your browser opens its login page; confirm there and go back to
+Cloudy.
+
+## Features
+
+**Files**: folders, favourites, recent files, shared files, all media, search. Create, rename,
+move, copy, delete, select several. Deleted files can be restored. The last known lists also show
+without a connection. Swipe left from the file list for the main menu.
+
+**Transfers**: photos, videos, music, documents or any file. Large files go in parts and continue
+where they stopped. If a name is taken, you choose: replace or keep both. Wi-Fi only if you like.
+Downloads are in `Downloads/Cloudy`, for every app to use.
+
+**Viewing**: pictures with swipe and zoom, video and music without downloading, text files with
+editing. Everything else opens in the app that Sailfish has for it.
+
+**Sharing and teamwork**: public links with password and expiry date, people, groups and e-mail;
+read only or with editing. Comments, earlier versions, file locks, activity and notifications.
+
+**Phone**: new camera photos upload by themselves while Cloudy is open. PIN lock. The cover shows
+the progress. Several accounts.
+
+### Compared with the Android app
+
+| Not in Cloudy | Why |
+|---|---|
+| Sync, uploads and notifications while the app is closed | The Jolla Store allows no background services. Cloudy keeps working while it is minimised |
+| End-to-end encrypted folders | A mistake there destroys files; they stay closed in Cloudy |
+| Contacts and calendar | Sailfish does it: Settings → Accounts → Nextcloud |
+| Two-way folder sync, albums, document scan, assistant | Not yet |
+
+The full comparison is in the [plan](docs/PLAN.md).
+
+## Questions
+
+<details>
+<summary><b>What does Cloudy know about me?</b></summary>
+
+It connects to the server you enter and to nothing else. There is no tracking and no ads. Cloudy
+never sees your password: it gets its own app password from the server and keeps it in Sailfish
+Secrets. Logging out revokes it; you can also do that on the server under Settings → Security.
+
+</details>
+
+<details>
+<summary><b>My server has its own certificate.</b></summary>
+
+Install your certificate authority on the phone. Cloudy has no button to ignore certificate
+errors, because that would give your files to anyone on the same Wi-Fi.
+
+</details>
+
+<details>
+<summary><b>I forgot the PIN.</b></summary>
+
+Delete the section `[lock]` in `~/.config/org.cloudy/harbour-cloudy/settings.ini`. The PIN keeps
+curious people out of the app; it does not encrypt anything.
+
+</details>
+
+## Build
+
+Docker is all you need ([details](docs/build.md)):
+
+```sh
+git clone https://github.com/huggymann/harbour-cloudy
+cd harbour-cloudy
+scripts/test.sh                 # unit tests
+scripts/test-server.sh          # the same and transfers against a throwaway Nextcloud
+scripts/sdk-build.sh aarch64    # RPM in RPMS/
+```
+
+C++ on Qt 5.6 and Silica QML, without other dependencies. How and why it was built this way:
+[plan](docs/PLAN.md), [decisions](docs/decisions), [testing](docs/testing.md),
+[releases](docs/release.md), [CLAUDE.md](CLAUDE.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome in the
+[issues](https://github.com/huggymann/harbour-cloudy/issues). Please report problems with Cloudy
+here, not to Nextcloud.
+
+## Credits
+
+- [Nextcloud](https://nextcloud.com) and its [Android app](https://github.com/nextcloud/android):
+  the server, its open interfaces, and the model for the features. No code was copied. The
+  pictures in the screenshots are the sample files of a new Nextcloud.
+- [Jolla and Sailfish OS](https://sailfishos.org): Silica and the theme icons
+- Written with [Claude Code](https://claude.com/claude-code) (Anthropic), directed by a human
+  maintainer. The "AI generated" label is the European Commission's icon.
+
+Nextcloud is a trademark of Nextcloud GmbH.
+
+## License
+
+[GPL-3.0-only](LICENSE)

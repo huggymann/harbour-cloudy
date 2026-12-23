@@ -662,6 +662,12 @@ void Transfers::startUpload(Transfer *t)
             t->etag.clear();
         } else if (Client::ok(reply)) {
             const QList<FileEntry> there = Dav::parse(reply->readAll(), m_client->filesRoot());
+            // The very same file, e.g. a photo uploaded before: nothing to do.
+            if (!there.isEmpty() && !there.first().isDir && there.first().size == t->size
+                && there.first().modified.toMSecsSinceEpoch() / 1000 == mtime(t->local).toLongLong()) {
+                finish(id, QStringLiteral("done"));
+                return;
+            }
             if (!t->replace || there.isEmpty() || there.first().isDir) {
                 finish(id, QStringLiteral("conflict"));
                 return;

@@ -9,6 +9,7 @@
 #include <sailfishapp.h>
 
 #include "accounts.h"
+#include "autoupload.h"
 #include "client.h"
 #include "filemodel.h"
 #include "network.h"
@@ -45,6 +46,7 @@ int main(int argc, char *argv[])
     Accounts accounts(&client, &settings);
     FileModel::setShared(&client, &settings);
     Transfers transfers(&client, &settings, &network);
+    AutoUpload autoUpload(&client, &settings, &transfers);
     qmlRegisterType<FileModel>("harbour.cloudy", 1, 0, "FileModel");
 
     ImageNetworkFactory images; // outlives the view
@@ -56,6 +58,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("cloud"), &client);
     ctx->setContextProperty(QStringLiteral("accounts"), &accounts);
     ctx->setContextProperty(QStringLiteral("transfers"), &transfers);
+    ctx->setContextProperty(QStringLiteral("autoUpload"), &autoUpload);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     // Development aids for testing on a phone over SSH (docs/testing.md); nothing unless set.
     ctx->setContextProperty(QStringLiteral("devPage"), QString::fromUtf8(qgetenv("CLOUDY_PAGE")));

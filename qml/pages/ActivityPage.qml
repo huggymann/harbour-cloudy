@@ -21,8 +21,14 @@ Page {
     }
     Component.onCompleted: load()
 
+    Connections {
+        target: app // the header grew: show it from its top
+        onNotificationsChanged: if (list.contentY < Theme.itemSizeLarge) list.positionViewAtBeginning()
+    }
     SilicaListView {
+        id: list
         anchors.fill: parent
+        onCountChanged: positionViewAtBeginning()
         model: page.activity
         header: Column {
             width: parent.width

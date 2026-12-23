@@ -1,0 +1,39 @@
+# Testing
+
+## Without a phone
+
+`scripts/test.sh` runs the unit tests: WebDAV answers recorded from Nextcloud 35, paths and
+encoding, sorting, the rule that a server can't write outside Cloudy's folder, chunk sizes, the
+PIN, and which photos are new.
+
+`scripts/test-server.sh` also starts a Nextcloud in Docker and checks transfers against it by
+checksum: small, empty and large files, an interrupted chunked upload, name conflicts that must
+keep the server's file, replacing, and a continued download.
+
+## On a phone
+
+Install with `scripts/deploy.sh <phone-ip>`. Cloudy logs to the journal:
+`devel-su journalctl -f | grep harbour-cloudy`.
+
+Two environment variables take Cloudy straight to a state; they do nothing unless set:
+
+| Variable | Effect |
+|---|---|
+| `CLOUDY_LOGIN="<server> <user> <app password>"` | logs in; for a test server only |
+| `CLOUDY_PAGE='<Page>.qml {"property":"value"}'` | opens that page; `{"stat":"/path"}` hands it that file |
+
+```sh
+export XDG_RUNTIME_DIR=/run/user/100000 WAYLAND_DISPLAY=../../display/wayland-0 QT_QPA_PLATFORM=wayland
+CLOUDY_PAGE='DetailsPage.qml {"stat":"/Readme.md"}' sailjail -p harbour-cloudy.desktop /usr/bin/harbour-cloudy
+```
+
+## Before a release, by hand
+
+- [ ] Log in through the browser, with two-factor login if there is one; log out
+- [ ] New folder, rename, move, copy, delete, restore from the bin; several files at once
+- [ ] Upload with each picker; choose "Replace" and "Keep both" in Transfers
+- [ ] Download, open in another app, send; the file is under "On this phone" in flight mode
+- [ ] Swipe and zoom pictures; seek in a video; change a text file
+- [ ] Link with password and expiry date opens in a private browser window
+- [ ] Take a photo with automatic upload on
+- [ ] PIN lock, both languages, light and dark ambience, landscape

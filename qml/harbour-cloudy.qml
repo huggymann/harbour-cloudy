@@ -21,7 +21,7 @@ ApplicationWindow {
         if (accounts.state === "none")
             pageStack.replaceAbove(null, Qt.resolvedUrl("pages/LoginPage.qml"), {}, PageStackAction.Immediate)
         else
-            pageStack.replaceAbove(null, Qt.resolvedUrl("pages/FilesPage.qml"), {}, PageStackAction.Immediate)
+            pageStack.replaceAbove(null, Qt.resolvedUrl("pages/MainPage.qml"), {}, PageStackAction.Immediate)
         if (devPage !== "" && accounts.state === "ready") {
             var dev = devPage.split(" ") // Page.qml {"property":"value"}
             var properties = dev[1] ? JSON.parse(dev[1]) : {}

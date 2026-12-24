@@ -698,7 +698,10 @@
     </message>
     <message id="cloudy-album-count" numerus="yes">
         <source>%n photo(s)</source>
-        <translation><numerusform>%n Foto</numerusform><numerusform>%n Fotos</numerusform></translation>
+        <translation>
+            <numerusform>%n Foto</numerusform>
+            <numerusform>%n Fotos</numerusform>
+        </translation>
     </message>
     <message id="cloudy-album-delete">
         <source>Delete album</source>
@@ -743,6 +746,30 @@
     <message id="cloudy-menu-team">
         <source>Team folders</source>
         <translation>Team-Ordner</translation>
+    </message>
+    <message id="cloudy-dashboard-morning">
+        <source>Good morning</source>
+        <translation>Guten Morgen</translation>
+    </message>
+    <message id="cloudy-dashboard-evening">
+        <source>Good evening</source>
+        <translation>Guten Abend</translation>
+    </message>
+    <message id="cloudy-dashboard-day">
+        <source>Hello</source>
+        <translation>Hallo</translation>
+    </message>
+    <message id="cloudy-dashboard-used">
+        <source>%1 used</source>
+        <translation>%1 belegt</translation>
+    </message>
+    <message id="cloudy-dashboard-photos">
+        <source>Latest photos</source>
+        <translation>Neueste Fotos</translation>
+    </message>
+    <message id="cloudy-menu-more">
+        <source>More</source>
+        <translation>Mehr</translation>
     </message>
 </context>
 </TS>

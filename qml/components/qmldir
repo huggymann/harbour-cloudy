@@ -1,6 +1,13 @@
+AlbumsView 1.0 AlbumsView.qml
 Avatar 1.0 Avatar.qml
+Card 1.0 Card.qml
+DashboardView 1.0 DashboardView.qml
 FileIcon 1.0 FileIcon.qml
 FileItem 1.0 FileItem.qml
+FilesView 1.0 FilesView.qml
+GalleryView 1.0 GalleryView.qml
 MenuEntry 1.0 MenuEntry.qml
+MoreView 1.0 MoreView.qml
 PhotoGrid 1.0 PhotoGrid.qml
 SelectionPanel 1.0 SelectionPanel.qml
+WidgetPicture 1.0 WidgetPicture.qml

@@ -37,7 +37,7 @@ DockedPanel {
             app.report(qsTrId("cloudy-album-onlymedia"))
             return
         }
-        var picker = pageStack.push(Qt.resolvedUrl("../pages/AlbumsPage.qml"), { picking: true })
+        var picker = pageStack.push(Qt.resolvedUrl("../pages/AlbumsPage.qml"))
         picker.picked.connect(function(album) {
             for (var i = 0; i < photos.length; ++i)
                 cloud.addToAlbum(page, photos[i].path, album, app.report)

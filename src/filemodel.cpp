@@ -86,7 +86,8 @@ QString FileModel::root() const
 
 QString FileModel::cacheFile() const
 {
-    const QByteArray key = (client->accountId() + QLatin1Char('\n') + m_view + QLatin1Char('\n') + m_path).toUtf8();
+    const QByteArray key = (client->accountId() + QLatin1Char('\n') + m_view + QLatin1Char('\n') + m_path
+                            + QLatin1Char('\n') + QString::number(m_limit)).toUtf8();
     return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/lists/")
         + QString::fromLatin1(QCryptographicHash::hash(key, QCryptographicHash::Sha1).toHex());
 }

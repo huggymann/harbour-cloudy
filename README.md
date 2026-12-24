@@ -32,6 +32,7 @@ scratch for Sailfish OS.
 
 <table>
 <tr>
+<td><img src="docs/screenshots/dashboard.png" width="200" alt="The dashboard: latest photos, recommended files and activity"></td>
 <td><img src="docs/screenshots/files.png" width="200" alt="The files: folders, documents and pictures with previews"></td>
 <td><img src="docs/screenshots/media.png" width="200" alt="All pictures and videos as a grid"></td>
 <td><img src="docs/screenshots/details.png" width="200" alt="A picture's page with everything you can do with it"></td>
@@ -56,9 +57,10 @@ Cloudy.
 
 **Files**: folders, favourites, recent files, shared files, all media, search. Create, rename,
 move, copy, delete, select several. Deleted files can be restored. The last known lists also show
-without a connection. Swipe left from the file list for the main menu.
+without a connection. Swipe sideways between dashboard, files, media, albums and more.
 
-**Dashboard, media, albums**: the widgets of your Nextcloud's dashboard; photos and videos by month;
+**Dashboard, media, albums**: Cloudy starts with your latest photos and the widgets of your
+Nextcloud's dashboard; photos and videos by month;
 albums to create and fill. Team folders and personal files have their own lists.
 
 **Transfers**: photos, videos, music, documents or any file. Large files go in parts and continue

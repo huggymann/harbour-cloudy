@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 Name:       harbour-cloudy
 Summary:    Unofficial client for Nextcloud
-Version:    0.2.0
+Version:    0.3.0
 Release:    1
 License:    GPLv3
 URL:        https://github.com/huggymann/harbour-cloudy
@@ -37,6 +37,7 @@ Custom:
   Repo: https://github.com/huggymann/harbour-cloudy
 PackageIcon: https://github.com/huggymann/harbour-cloudy/raw/main/icons/172x172/harbour-cloudy.png
 Screenshots:
+ - https://github.com/huggymann/harbour-cloudy/raw/main/docs/screenshots/dashboard.png
  - https://github.com/huggymann/harbour-cloudy/raw/main/docs/screenshots/files.png
  - https://github.com/huggymann/harbour-cloudy/raw/main/docs/screenshots/media.png
  - https://github.com/huggymann/harbour-cloudy/raw/main/docs/screenshots/details.png
@@ -68,6 +69,9 @@ desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/application
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Thu Dec 24 2026 Cloudy contributors - 0.3.0-1
+- Swipe between dashboard, files, media, albums and more; new dashboard
+
 * Thu Dec 24 2026 Cloudy contributors - 0.2.0-1
 - Dashboard, media by month, albums, team folders, personal files
 

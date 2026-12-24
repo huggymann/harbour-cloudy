@@ -3,15 +3,24 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.cloudy 1.0
-import "../components"
 
-Page {
+Item {
     id: page
 
+    property Page host // the page this is shown on
+    property bool heading
     property string kind: "media" // or "image", "video"
     property string path: "/"
 
-    allowedOrientations: Orientation.All
+
+    readonly property bool selecting: panel.selecting
+    readonly property string subtitle: {
+        var parts = []
+        if (kind === "image") parts.push(qsTrId("cloudy-gallery-photos"))
+        if (kind === "video") parts.push(qsTrId("cloudy-gallery-videos"))
+        if (path !== "/") parts.push(path)
+        return parts.join(" · ")
+    }
 
     function show(kind, path) {
         page.kind = kind
@@ -42,11 +51,6 @@ Page {
         // More of them when the end comes into view.
         onAtYEndChanged: if (atYEnd && files.count >= files.limit && !files.busy) { files.limit += 1000; files.refresh() }
 
-        header: PageHeader {
-            title: page.kind === "image" ? qsTrId("cloudy-upload-photos")
-                 : page.kind === "video" ? qsTrId("cloudy-upload-videos") : qsTrId("cloudy-menu-media")
-            description: page.path === "/" ? "" : page.path
-        }
         PullDownMenu {
             busy: files.busy
             MenuItem {
@@ -60,7 +64,7 @@ Page {
                         page.show(page.kind, "/")
                         return
                     }
-                    var picker = pageStack.push(Qt.resolvedUrl("FolderPage.qml"), { heading: text })
+                    var picker = pageStack.push(Qt.resolvedUrl("../pages/FolderPage.qml"), { heading: text })
                     picker.picked.connect(function(folder) { page.show(page.kind, folder) })
                 }
             }
@@ -94,5 +98,5 @@ Page {
         }
         PageBusyIndicator { running: files.busy && files.count === 0 }
     }
-    SelectionPanel { id: panel; page: page; files: files }
+    SelectionPanel { id: panel; page: page.host; files: files }
 }

@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The main menu, in the order of the Android app's drawer; attached to the right of the files.
+// Everything that has no place of its own on the main screen, in the order of the Android app's
+// drawer, with the account on top.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
-import "../components"
 
-Page {
+Item {
     id: page
 
+    property Page host // the page this is shown on
+    property bool heading
+    readonly property bool selecting: false
+    readonly property string subtitle: ""
     function show(view, title) {
-        pageStack.push(Qt.resolvedUrl("FilesPage.qml"), { view: view, title: title })
+        pageStack.push(Qt.resolvedUrl("../pages/FilesPage.qml"), { view: view, title: title })
     }
 
     SilicaFlickable {
@@ -19,10 +23,9 @@ Page {
             id: column
             width: parent.width
 
-            PageHeader { title: "Cloudy" }
             ListItem {
                 contentHeight: Theme.itemSizeLarge
-                onClicked: pageStack.push(Qt.resolvedUrl("AccountsPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/AccountsPage.qml"))
                 Avatar {
                     id: avatar
                     x: Theme.horizontalPageMargin
@@ -61,13 +64,6 @@ Page {
                                                   .arg(Format.formatFileSize(cloud.quotaTotal))
             }
             MenuEntry {
-                icon: "image://theme/icon-m-home"
-                //% "Dashboard"
-                text: qsTrId("cloudy-menu-dashboard")
-                visible: cloud.apps.indexOf("dashboard") >= 0
-                onClicked: pageStack.push(Qt.resolvedUrl("DashboardPage.qml"))
-            }
-            MenuEntry {
                 icon: "image://theme/icon-m-file-folder"
                 //% "Personal files"
                 text: qsTrId("cloudy-menu-personal")
@@ -90,7 +86,7 @@ Page {
                 icon: "image://theme/icon-m-share"
                 //% "Shared"
                 text: qsTrId("cloudy-menu-shared")
-                onClicked: pageStack.push(Qt.resolvedUrl("SharedPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/SharedPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-history"
@@ -99,53 +95,41 @@ Page {
                 onClicked: page.show("recent", text)
             }
             MenuEntry {
-                icon: "image://theme/icon-m-image"
-                //% "Media"
-                text: qsTrId("cloudy-menu-media")
-                onClicked: pageStack.push(Qt.resolvedUrl("GalleryPage.qml"))
-            }
-            MenuEntry {
-                icon: "image://theme/icon-m-media-albums"
-                text: qsTrId("cloudy-menu-albums")
-                visible: cloud.apps.indexOf("photos") >= 0
-                onClicked: pageStack.push(Qt.resolvedUrl("AlbumsPage.qml"))
-            }
-            MenuEntry {
                 icon: "image://theme/icon-m-notifications"
                 //% "Activity"
                 text: qsTrId("cloudy-menu-activity") + (app.notifications.length ? " (" + app.notifications.length + ")" : "")
                 visible: !!cloud.capabilities.activity
-                onClicked: pageStack.push(Qt.resolvedUrl("ActivityPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/ActivityPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-transfer"
                 text: qsTrId("cloudy-menu-transfers") + (transfers.openCount + transfers.problemCount
                                                          ? " (" + (transfers.openCount + transfers.problemCount) + ")" : "")
-                onClicked: pageStack.push(Qt.resolvedUrl("TransfersPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/TransfersPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-device-download"
                 text: qsTrId("cloudy-menu-local")
-                onClicked: pageStack.push(Qt.resolvedUrl("LocalPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/LocalPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-search"
                 //% "Search"
                 text: qsTrId("cloudy-menu-search")
-                onClicked: pageStack.push(Qt.resolvedUrl("SearchPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/SearchPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-delete"
                 //% "Deleted files"
                 text: qsTrId("cloudy-menu-trash")
                 visible: !!cloud.capabilities.files && !!cloud.capabilities.files.undelete
-                onClicked: pageStack.push(Qt.resolvedUrl("TrashPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/TrashPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-setting"
                 //% "Settings"
                 text: qsTrId("cloudy-menu-settings")
-                onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/SettingsPage.qml"))
             }
         }
         VerticalScrollDecorator {}

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 TARGET = harbour-cloudy
 
-VERSION = 0.2.0
+VERSION = 0.3.0
 DEFINES += APP_VERSION=\\\"$$VERSION\\\"
 
 # id-based translations (qsTrId) like Jolla's apps; the base .ts holds the English (//% comments).

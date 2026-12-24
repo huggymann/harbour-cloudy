@@ -3,6 +3,12 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [0.3.0] - unreleased
+
+- Swipe between the dashboard, files, media, albums and everything else; the name of where you are
+  is in the middle at the top. Cloudy starts with the dashboard
+- The dashboard has a greeting, your storage, the latest photos, and a card for each widget
+
 ## [0.2.0] - 2026-12-24
 
 - **Dashboard**: the widgets of the server's dashboard, such as recommended files and activity

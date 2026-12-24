@@ -96,7 +96,10 @@
     </message>
     <message id="cloudy-files-deleting-n" numerus="yes">
         <source>Deleting %n item(s)</source>
-        <translation><numerusform>Deleting %n item</numerusform><numerusform>Deleting %n items</numerusform></translation>
+        <translation>
+            <numerusform>Deleting %n item</numerusform>
+            <numerusform>Deleting %n items</numerusform>
+        </translation>
     </message>
     <message id="cloudy-folder-move">
         <source>Move to</source>
@@ -312,7 +315,10 @@
     </message>
     <message id="cloudy-cover-left" numerus="yes">
         <source>%n transfer(s) left</source>
-        <translation><numerusform>%n transfer left</numerusform><numerusform>%n transfers left</numerusform></translation>
+        <translation>
+            <numerusform>%n transfer left</numerusform>
+            <numerusform>%n transfers left</numerusform>
+        </translation>
     </message>
     <message id="cloudy-open-noapp">
         <source>No app can open this file</source>
@@ -692,7 +698,10 @@
     </message>
     <message id="cloudy-album-count" numerus="yes">
         <source>%n photo(s)</source>
-        <translation><numerusform>%n photo</numerusform><numerusform>%n photos</numerusform></translation>
+        <translation>
+            <numerusform>%n photo</numerusform>
+            <numerusform>%n photos</numerusform>
+        </translation>
     </message>
     <message id="cloudy-album-delete">
         <source>Delete album</source>
@@ -736,6 +745,30 @@
     </message>
     <message id="cloudy-menu-team">
         <source>Team folders</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-dashboard-morning">
+        <source>Good morning</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-dashboard-evening">
+        <source>Good evening</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-dashboard-day">
+        <source>Hello</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-dashboard-used">
+        <source>%1 used</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-dashboard-photos">
+        <source>Latest photos</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-menu-more">
+        <source>More</source>
         <translation type="unfinished" />
     </message>
 </context>

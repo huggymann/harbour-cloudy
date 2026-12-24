@@ -70,6 +70,20 @@ Page {
                 }
             }
         }
+        // Sailfish's glowing dots, which it draws only for its own pages: one on the border between
+        // two screens, so that it sits half in view at the edge and moves along with the finger.
+        Repeater {
+            model: page.tabs.length - 1
+            GlassItem {
+                x: (index + 1) * header.width - pager.contentX * header.width / Math.max(1, pager.width) - width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                visible: x > -width && x < header.width
+                color: Theme.lightPrimaryColor
+                backgroundColor: page.palette.backgroundGlowColor
+                radius: 0.22
+                falloffRadius: 0.18
+            }
+        }
         Row {
             anchors { bottom: parent.bottom; bottomMargin: Theme.paddingSmall; horizontalCenter: parent.horizontalCenter }
             spacing: Theme.paddingSmall

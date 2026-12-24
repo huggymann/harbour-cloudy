@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [0.3.0] - unreleased
+## [0.3.0] - 2026-12-24
 
 - Swipe between the dashboard, files, media, albums and everything else; the name of where you are
   is in the middle at the top. Cloudy starts with the dashboard

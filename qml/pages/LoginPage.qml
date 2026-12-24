@@ -6,6 +6,7 @@ Page {
     id: page
 
     property bool withPassword
+    property string link // the login page the browser was sent to
     readonly property bool busy: accounts.loginState !== ""
 
     function submit() {
@@ -18,6 +19,7 @@ Page {
     }
 
     Component.onDestruction: accounts.cancelLogin()
+    Connections { target: accounts; onOpenBrowser: page.link = url }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -105,6 +107,35 @@ Page {
                         ? qsTrId("cloudy-login-password-hint")
                         //% "Your browser opens the login page of your Nextcloud. Cloudy never sees your password."
                         : qsTrId("cloudy-login-hint")
+            }
+            Column { // Sailfish's browser is too old for the login page of newer Nextclouds
+                width: parent.width
+                spacing: Theme.paddingMedium
+                visible: accounts.loginState === "browser"
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * x
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.secondaryColor
+                    //% "Does the page stay empty? Sailfish's browser can't show the login of some newer Nextcloud versions. Use an app password, or open the link in another browser, for example on a computer, and leave Cloudy open."
+                    text: qsTrId("cloudy-login-emptypage")
+                }
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    preferredWidth: Theme.buttonWidthLarge
+                    text: qsTrId("cloudy-login-use-password")
+                    onClicked: { accounts.cancelLogin(); page.withPassword = true }
+                }
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    preferredWidth: Theme.buttonWidthLarge
+                    text: qsTrId("cloudy-share-copy")
+                    onClicked: {
+                        Clipboard.text = page.link
+                        Notices.show(qsTrId("cloudy-share-copied"), Notice.Short, Notice.Center)
+                    }
+                }
             }
             BusyIndicator {
                 anchors.horizontalCenter: parent.horizontalCenter

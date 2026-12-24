@@ -99,6 +99,16 @@ Secrets. Logging out revokes it; you can also do that on the server under Settin
 </details>
 
 <details>
+<summary><b>The login page in the browser stays empty.</b></summary>
+
+Sailfish's browser is too old for the login page of some newer Nextcloud versions (seen with 34).
+Log in to your Nextcloud on a computer, create an app password under Settings → Security → Devices
+& sessions, and choose "Use an app password" in Cloudy. Or copy the link that Cloudy offers and
+open it in another browser while Cloudy stays open.
+
+</details>
+
+<details>
 <summary><b>My server has its own certificate.</b></summary>
 
 Install your certificate authority on the phone. Cloudy has no button to ignore certificate

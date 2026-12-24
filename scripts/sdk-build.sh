@@ -21,6 +21,7 @@ for ARCH in $ARCHES; do
       mkdir -p $B && rm -rf $B/RPMS
       rsync -rtp --delete --exclude=/RPMS --exclude=/.git --exclude=/tests --exclude="*.o" \
             --exclude="moc_*" --exclude=Makefile --exclude=.qmake.stash --exclude="*.qm" /src/ $B/
+      touch $B/src/main.cpp # has the version from the .pro file, which make does not notice
       cd $B && mb2 -t SailfishOS-$SFOS-$ARCH build </dev/null >&2
       tar cf - -C $B/RPMS .' | tar xf - -C "$OUT"
 done

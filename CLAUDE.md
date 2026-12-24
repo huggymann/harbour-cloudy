@@ -25,5 +25,6 @@ from scratch with Silica. Plan and feature map: `docs/PLAN.md`; decisions: `docs
   link from `apps/dav/api/v1/direct` instead.
 - Qt 5.6 with `FollowRedirectsAttribute` would send the Authorization header to other hosts.
 - A `//%` comment between a brace-less `if` and its statement is not seen by `lupdate`.
+- Sailfish's browser (Gecko 91) has no `structuredClone`: the login form of Nextcloud 34 stays blank.
 - `devel-su` takes the command as arguments, not as `-c "…"`.
 - Sailjail: `OrganizationName=org.cloudy`, `ApplicationName=harbour-cloudy`, as in `main.cpp`.

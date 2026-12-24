@@ -771,5 +771,9 @@
         <source>More</source>
         <translation>Mehr</translation>
     </message>
+    <message id="cloudy-login-emptypage">
+        <source>Does the page stay empty? Sailfish's browser can't show the login of some newer Nextcloud versions. Use an app password, or open the link in another browser, for example on a computer, and leave Cloudy open.</source>
+        <translation>Bleibt die Seite leer? Der Browser von Sailfish kann die Anmeldung mancher neuerer Nextcloud-Versionen nicht anzeigen. Verwende ein App-Passwort oder öffne den Link in einem anderen Browser, zum Beispiel am Computer, und lass Cloudy dabei offen.</translation>
+    </message>
 </context>
 </TS>

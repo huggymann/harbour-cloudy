@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [0.2.0] - unreleased
+## [0.2.0] - 2026-12-24
 
 - **Dashboard**: the widgets of the server's dashboard, such as recommended files and activity
 - **Media**: photos and videos by month; only photos, only videos, or only one folder

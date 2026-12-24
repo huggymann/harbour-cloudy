@@ -86,7 +86,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 5 | Sharing, comments, versions, trash, activity, notifications | A share made in Cloudy opens elsewhere | done; see the note |
 | 6 | Auto upload, settings, app lock, cover, German and English | All settings take effect | done; see the note |
 | 7 | README, screenshots, CI, release workflow, Store and Chum checklists | CI green for three architectures | done; first release 0.1.0 |
-| 8 | Dashboard, media by month, albums, team folders, personal files | Tested against a server and seen on the phone | done; not released yet |
+| 8 | Dashboard, media by month, albums, team folders, personal files | Tested against a server and seen on the phone | done; release 0.2.0 |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

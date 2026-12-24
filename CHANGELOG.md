@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [0.3.1] - unreleased
+## [0.3.1] - 2026-12-24
 
 - Sailfish's glowing dots at the left and right edge show that another screen is there
 

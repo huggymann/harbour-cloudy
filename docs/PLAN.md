@@ -23,6 +23,10 @@ Inventory from the Android source (`FileAction.kt`, `partial_drawer_entries.xml`
 | All files: list, grid, sort, thumbnails, hidden files, folders first | WebDAV, `core/preview` | Same | 1 |
 | Offline folder listings | Room DB | The last answer for each folder is kept and shown first | 1 |
 | Favourites, recent, shared, media, search | WebDAV REPORT/SEARCH, OCS | Views from the main menu | 2 |
+| Dashboard widget on the home screen | OCS `dashboard` | A dashboard page with all widgets; Sailfish has no home screen widgets for apps | 8 |
+| Media: by month, photos or videos only, one folder | WebDAV SEARCH | Same | 8 |
+| Albums: create, rename, delete, add, remove | WebDAV `photos` | Same; sharing an album is done on the web | 8 |
+| Personal files, team folders | WebDAV, `groupfolders` | Same | 8 |
 | New folder, new text file, rename, delete, move, copy, favourite, details, multi-select | WebDAV | Same | 2 |
 | Upload files, photos, videos | WebDAV, chunked upload v2 | Sailfish pickers; upload queue with progress, retry, conflict choice | 3 |
 | Download, open with, send, export | WebDAV | Download queue; opens in Sailfish apps; Sailfish share sheet | 3 |
@@ -41,9 +45,9 @@ Not planned for 1.0, and why:
 |---|---|
 | End-to-end encryption | A mistake destroys the user's files; it needs its own project and audit. Encrypted folders are shown as such and stay closed |
 | Background sync, push | Harbour allows no background service, and push goes through Google |
-| Widgets, home screen shortcuts, documents provider, wallpaper | No equivalent for Harbour apps |
+| Home screen widgets, home screen shortcuts, documents provider, wallpaper | No equivalent for Harbour apps |
 | Calendar and contacts | Sailfish does this itself: Settings → Accounts → Nextcloud |
-| Document scan, albums, group folders view, assistant, office editor | Candidates after 1.0; the web interface opens for office files |
+| Document scan, assistant, the administrator's links in the menu, office editor | Candidates after 1.0; the web interface opens for office files |
 
 ## 2. Architecture
 
@@ -82,6 +86,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 5 | Sharing, comments, versions, trash, activity, notifications | A share made in Cloudy opens elsewhere | done; see the note |
 | 6 | Auto upload, settings, app lock, cover, German and English | All settings take effect | done; see the note |
 | 7 | README, screenshots, CI, release workflow, Store and Chum checklists | CI green for three architectures | done; first release 0.1.0 |
+| 8 | Dashboard, media by month, albums, team folders, personal files | Tested against a server and seen on the phone | done; not released yet |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

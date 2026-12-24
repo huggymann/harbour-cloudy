@@ -24,6 +24,7 @@ QVariantMap FileEntry::toMap() const
     m.insert(QStringLiteral("encrypted"), encrypted);
     m.insert(QStringLiteral("locked"), locked);
     m.insert(QStringLiteral("unreadComments"), unreadComments);
+    m.insert(QStringLiteral("mount"), mount);
     m.insert(QStringLiteral("originalPath"), originalPath);
     return m;
 }
@@ -34,7 +35,8 @@ namespace {
 const char Props[] =
     "<d:getlastmodified/><d:getetag/><d:getcontenttype/><d:getcontentlength/><d:resourcetype/>"
     "<oc:fileid/><oc:permissions/><oc:size/><oc:favorite/><oc:share-types/>"
-    "<oc:owner-display-name/><oc:comments-unread/><nc:has-preview/><nc:is-encrypted/><nc:lock/>";
+    "<oc:owner-display-name/><oc:comments-unread/><nc:has-preview/><nc:is-encrypted/><nc:lock/>"
+    "<nc:mount-type/>";
 const char Namespaces[] =
     " xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\"";
 
@@ -84,7 +86,11 @@ void readProp(QXmlStreamReader &xml, FileEntry &e)
         e.encrypted = on;
     else if (tag == QLatin1String("lock"))
         e.locked = on;
-    else if (tag == QLatin1String("trashbin-filename"))
+    else if (tag == QLatin1String("mount-type"))
+        e.mount = text;
+    else if (tag == QLatin1String("mount-point"))
+        e.originalPath = text;
+    else if (tag == QLatin1String("trashbin-filename") || tag == QLatin1String("file-name"))
         e.name = text;
     else if (tag == QLatin1String("trashbin-original-location"))
         e.originalPath = QLatin1Char('/') + text;
@@ -236,7 +242,27 @@ QByteArray favoritesBody()
         + "</d:prop><oc:filter-rules><oc:favorite>1</oc:favorite></oc:filter-rules></oc:filter-files>";
 }
 
-QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit)
+QByteArray teamBody()
+{
+    return QByteArray("<?xml version=\"1.0\"?><d:propfind") + Namespaces + "><d:prop>" + Props
+        + "<nc:mount-point/></d:prop></d:propfind>";
+}
+
+QByteArray albumsBody()
+{
+    return QByteArray("<?xml version=\"1.0\"?><d:propfind") + Namespaces
+        + "><d:prop><nc:last-photo/><nc:nbItems/></d:prop></d:propfind>";
+}
+
+QByteArray albumBody()
+{
+    // file-name: the path starts with the file's id.
+    return QByteArray("<?xml version=\"1.0\"?><d:propfind") + Namespaces + "><d:prop>" + Props
+        + "<nc:file-name/></d:prop></d:propfind>";
+}
+
+QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit,
+                      const QString &folder)
 {
     const auto like = [](const char *prop, const QString &pattern) {
         return QStringLiteral("<d:like><d:prop><d:%1/></d:prop><d:literal>%2</d:literal></d:like>")
@@ -246,6 +272,11 @@ QByteArray searchBody(const QString &user, const QString &kind, const QString &t
     if (kind == QLatin1String("media")) {
         where = QStringLiteral("<d:or>") + like("getcontenttype", QStringLiteral("image/%"))
             + like("getcontenttype", QStringLiteral("video/%")) + QStringLiteral("</d:or>");
+    } else if (kind == QLatin1String("image") || kind == QLatin1String("video")) {
+        where = like("getcontenttype", kind + QStringLiteral("/%"));
+    } else if (kind == QLatin1String("id")) {
+        where = QStringLiteral("<d:eq><d:prop><oc:fileid/></d:prop><d:literal>%1</d:literal></d:eq>")
+                    .arg(xmlEscape(text));
     } else if (kind == QLatin1String("recent")) {
         // Files only: a folder's date changes with everything inside it.
         where = QStringLiteral("<d:not><d:is-collection/></d:not>");
@@ -254,7 +285,8 @@ QByteArray searchBody(const QString &user, const QString &kind, const QString &t
     }
     return QByteArray("<?xml version=\"1.0\"?><d:searchrequest") + Namespaces
         + "><d:basicsearch><d:select><d:prop>" + Props
-        + "</d:prop></d:select><d:from><d:scope><d:href>/files/" + xmlEscape(user).toUtf8()
+        + "</d:prop></d:select><d:from><d:scope><d:href>/files/"
+        + xmlEscape(user + (folder == QLatin1String("/") ? QString() : folder)).toUtf8() // not percent-encoded
         + "</d:href><d:depth>infinity</d:depth></d:scope></d:from><d:where>" + where.toUtf8()
         + "</d:where><d:orderby><d:order><d:prop><d:getlastmodified/></d:prop><d:descending/></d:order>"
           "</d:orderby><d:limit><d:nresults>" + QByteArray::number(limit)

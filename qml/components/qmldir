@@ -2,3 +2,5 @@ Avatar 1.0 Avatar.qml
 FileIcon 1.0 FileIcon.qml
 FileItem 1.0 FileItem.qml
 MenuEntry 1.0 MenuEntry.qml
+PhotoGrid 1.0 PhotoGrid.qml
+SelectionPanel 1.0 SelectionPanel.qml

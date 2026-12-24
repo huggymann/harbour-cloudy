@@ -34,6 +34,9 @@ CLOUDY_PAGE='DetailsPage.qml {"stat":"/Readme.md"}' sailjail -p harbour-cloudy.d
 - [ ] Upload with each picker; choose "Replace" and "Keep both" in Transfers
 - [ ] Download, open in another app, send; the file is under "On this phone" in flight mode
 - [ ] Swipe and zoom pictures; seek in a video; change a text file
+- [ ] Dashboard: open a file and a link; Media: only photos, only one folder, scroll to old photos
+- [ ] New album, add selected photos, take one out, rename, delete; the photos are still in Files
+- [ ] Hold a file in the list: the menu moves the files below down
 - [ ] Link with password and expiry date opens in a private browser window
 - [ ] Take a photo with automatic upload on
 - [ ] PIN lock, both languages, light and dark ambience, landscape

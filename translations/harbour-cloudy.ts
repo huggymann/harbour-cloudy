@@ -654,5 +654,89 @@
         <source>Asked at the start and after a minute in the background</source>
         <translation type="unfinished" />
     </message>
+    <message id="cloudy-album-onlymedia">
+        <source>Only photos and videos can be in an album</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-open-notyours">
+        <source>This file is not among your files</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-empty">
+        <source>This album is empty</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-empty-hint">
+        <source>Select photos in Media and tap the album button</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-remove">
+        <source>Remove from album</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-add">
+        <source>Add to album</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-menu-albums">
+        <source>Albums</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-new">
+        <source>New album</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-deleting">
+        <source>Deleting the album. Its photos stay in your files</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-count" numerus="yes">
+        <source>%n photo(s)</source>
+        <translation><numerusform>%n photo</numerusform><numerusform>%n photos</numerusform></translation>
+    </message>
+    <message id="cloudy-album-delete">
+        <source>Delete album</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-none">
+        <source>No albums</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-album-none-hint">
+        <source>Pull down to create one</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-menu-dashboard">
+        <source>Dashboard</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-gallery-folder">
+        <source>Only one folder</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-gallery-everywhere">
+        <source>All folders</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-gallery-videos">
+        <source>Only videos</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-gallery-photos">
+        <source>Only photos</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-gallery-both">
+        <source>Photos and videos</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-menu-personal">
+        <source>Personal files</source>
+        <translation type="unfinished" />
+    </message>
+    <message id="cloudy-menu-team">
+        <source>Team folders</source>
+        <translation type="unfinished" />
+    </message>
 </context>
 </TS>

@@ -58,6 +58,9 @@ Cloudy.
 move, copy, delete, select several. Deleted files can be restored. The last known lists also show
 without a connection. Swipe left from the file list for the main menu.
 
+**Dashboard, media, albums**: the widgets of your Nextcloud's dashboard; photos and videos by month;
+albums to create and fill. Team folders and personal files have their own lists.
+
 **Transfers**: photos, videos, music, documents or any file. Large files go in parts and continue
 where they stopped. If a name is taken, you choose: replace or keep both. Wi-Fi only if you like.
 Downloads are in `Downloads/Cloudy`, for every app to use.
@@ -78,7 +81,7 @@ the progress. Several accounts.
 | Sync, uploads and notifications while the app is closed | The Jolla Store allows no background services. Cloudy keeps working while it is minimised |
 | End-to-end encrypted folders | A mistake there destroys files; they stay closed in Cloudy |
 | Contacts and calendar | Sailfish does it: Settings → Accounts → Nextcloud |
-| Two-way folder sync, albums, document scan, assistant | Not yet |
+| Two-way folder sync, document scan, assistant | Not yet |
 
 The full comparison is in the [plan](docs/PLAN.md).
 

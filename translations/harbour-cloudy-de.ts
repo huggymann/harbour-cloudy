@@ -96,7 +96,10 @@
     </message>
     <message id="cloudy-files-deleting-n" numerus="yes">
         <source>Deleting %n item(s)</source>
-        <translation><numerusform>%n Element wird gelöscht</numerusform><numerusform>%n Elemente werden gelöscht</numerusform></translation>
+        <translation>
+            <numerusform>%n Element wird gelöscht</numerusform>
+            <numerusform>%n Elemente werden gelöscht</numerusform>
+        </translation>
     </message>
     <message id="cloudy-folder-move">
         <source>Move to</source>
@@ -312,7 +315,10 @@
     </message>
     <message id="cloudy-cover-left" numerus="yes">
         <source>%n transfer(s) left</source>
-        <translation><numerusform>Noch %n Übertragung</numerusform><numerusform>Noch %n Übertragungen</numerusform></translation>
+        <translation>
+            <numerusform>Noch %n Übertragung</numerusform>
+            <numerusform>Noch %n Übertragungen</numerusform>
+        </translation>
     </message>
     <message id="cloudy-open-noapp">
         <source>No app can open this file</source>
@@ -653,6 +659,90 @@
     <message id="cloudy-settings-lock-hint">
         <source>Asked at the start and after a minute in the background</source>
         <translation>Wird beim Start und nach einer Minute im Hintergrund abgefragt</translation>
+    </message>
+    <message id="cloudy-album-onlymedia">
+        <source>Only photos and videos can be in an album</source>
+        <translation>Nur Fotos und Videos können in ein Album</translation>
+    </message>
+    <message id="cloudy-open-notyours">
+        <source>This file is not among your files</source>
+        <translation>Diese Datei ist nicht unter deinen Dateien</translation>
+    </message>
+    <message id="cloudy-album-empty">
+        <source>This album is empty</source>
+        <translation>Dieses Album ist leer</translation>
+    </message>
+    <message id="cloudy-album-empty-hint">
+        <source>Select photos in Media and tap the album button</source>
+        <translation>Wähle unter Medien Fotos aus und tippe auf das Album-Symbol</translation>
+    </message>
+    <message id="cloudy-album-remove">
+        <source>Remove from album</source>
+        <translation>Aus dem Album entfernen</translation>
+    </message>
+    <message id="cloudy-album-add">
+        <source>Add to album</source>
+        <translation>Zu Album hinzufügen</translation>
+    </message>
+    <message id="cloudy-menu-albums">
+        <source>Albums</source>
+        <translation>Alben</translation>
+    </message>
+    <message id="cloudy-album-new">
+        <source>New album</source>
+        <translation>Neues Album</translation>
+    </message>
+    <message id="cloudy-album-deleting">
+        <source>Deleting the album. Its photos stay in your files</source>
+        <translation>Album wird gelöscht. Die Fotos bleiben in deinen Dateien</translation>
+    </message>
+    <message id="cloudy-album-count" numerus="yes">
+        <source>%n photo(s)</source>
+        <translation><numerusform>%n Foto</numerusform><numerusform>%n Fotos</numerusform></translation>
+    </message>
+    <message id="cloudy-album-delete">
+        <source>Delete album</source>
+        <translation>Album löschen</translation>
+    </message>
+    <message id="cloudy-album-none">
+        <source>No albums</source>
+        <translation>Keine Alben</translation>
+    </message>
+    <message id="cloudy-album-none-hint">
+        <source>Pull down to create one</source>
+        <translation>Zum Erstellen nach unten ziehen</translation>
+    </message>
+    <message id="cloudy-menu-dashboard">
+        <source>Dashboard</source>
+        <translation>Dashboard</translation>
+    </message>
+    <message id="cloudy-gallery-folder">
+        <source>Only one folder</source>
+        <translation>Nur ein Ordner</translation>
+    </message>
+    <message id="cloudy-gallery-everywhere">
+        <source>All folders</source>
+        <translation>Alle Ordner</translation>
+    </message>
+    <message id="cloudy-gallery-videos">
+        <source>Only videos</source>
+        <translation>Nur Videos</translation>
+    </message>
+    <message id="cloudy-gallery-photos">
+        <source>Only photos</source>
+        <translation>Nur Fotos</translation>
+    </message>
+    <message id="cloudy-gallery-both">
+        <source>Photos and videos</source>
+        <translation>Fotos und Videos</translation>
+    </message>
+    <message id="cloudy-menu-personal">
+        <source>Personal files</source>
+        <translation>Persönliche Dateien</translation>
+    </message>
+    <message id="cloudy-menu-team">
+        <source>Team folders</source>
+        <translation>Team-Ordner</translation>
     </message>
 </context>
 </TS>

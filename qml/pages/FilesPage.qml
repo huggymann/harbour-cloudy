@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// A folder, or one of the views across folders (favourites, recent, media).
+// A folder, or one of the views across folders (favourites, recent, personal, team folders).
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.Pickers 1.0
@@ -13,8 +13,7 @@ Page {
     property string view: "files"
     property string title
     readonly property bool isRoot: view === "files" && path === "/"
-    readonly property bool grid: settings.grid || view === "media"
-    property bool selecting
+    readonly property bool grid: settings.grid
 
     function open(entry) {
         if (entry.isDir) {
@@ -101,10 +100,10 @@ Page {
                 onClicked: pageStack.push(uploadKinds)
             }
             MenuItem {
-                visible: files.count > 0
+                visible: files.count > 0 && page.view !== "team"
                 //% "Select"
                 text: qsTrId("cloudy-files-select")
-                onClicked: page.selecting = true
+                onClicked: panel.selecting = true
             }
             MenuItem {
                 //% "Refresh"
@@ -113,17 +112,18 @@ Page {
             }
         }
 
-        delegate: ListItem {
+        // GridItem moves the rows below out of the way of an open menu; ListItem would cover them.
+        delegate: GridItem {
             id: item
 
             width: list.cellWidth
             contentHeight: list.cellHeight
             highlighted: down || model.selected || menuOpen
-            menu: page.selecting || page.grid ? null : contextMenu
-            onClicked: page.selecting ? files.toggleSelected(index) : page.open(model.entry)
+            menu: panel.selecting || page.grid ? null : contextMenu
+            onClicked: panel.selecting ? files.toggleSelected(index) : page.open(model.entry)
             onPressAndHold: {
-                if (page.grid && !page.selecting) {
-                    page.selecting = true
+                if (page.grid && !panel.selecting && page.view !== "team") {
+                    panel.selecting = true
                     files.toggleSelected(index)
                 }
             }
@@ -138,7 +138,7 @@ Page {
                 anchors.fill: parent
                 entry: model.entry
                 grid: page.grid
-                showFolder: page.view !== "files"
+                showFolder: page.view !== "files" && page.view !== "personal" && page.view !== "team"
                 highlighted: item.highlighted
             }
 
@@ -227,80 +227,5 @@ Page {
         }
     }
 
-    DockedPanel {
-        id: panel
-        width: parent.width
-        height: Theme.itemSizeLarge
-        dock: Dock.Bottom
-        open: page.selecting
-        onOpenChanged: if (!open) { page.selecting = false; files.clearSelection() }
-
-        Row {
-            anchors.centerIn: parent
-            spacing: Theme.paddingMedium
-
-            function each(operation) {
-                var selected = files.selection()
-                for (var i = 0; i < selected.length; ++i)
-                    operation(selected[i])
-                page.selecting = false
-            }
-            function pickFolder(move) {
-                var selected = files.selection()
-                var picker = pageStack.push(Qt.resolvedUrl("FolderPage.qml"), { move: move })
-                picker.picked.connect(function(folder) {
-                    for (var i = 0; i < selected.length; ++i) {
-                        var to = (folder === "/" ? "" : folder) + "/" + selected[i].name
-                        if (move) cloud.move(page, selected[i].path, to, app.report)
-                        else cloud.copy(page, selected[i].path, to, app.report)
-                    }
-                    page.selecting = false
-                })
-            }
-
-            id: actions
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                text: files.selectedCount
-                color: Theme.highlightColor
-            }
-            IconButton {
-                icon.source: "image://theme/icon-m-select-all"
-                onClicked: files.selectAll()
-            }
-            IconButton {
-                icon.source: "image://theme/icon-m-favorite"
-                enabled: files.selectedCount > 0
-                onClicked: actions.each(function(e) { cloud.setFavorite(page, e.path, true, app.report) })
-            }
-            IconButton {
-                icon.source: "image://theme/icon-m-cloud-download"
-                enabled: files.selectedCount > 0
-                onClicked: actions.each(function(e) { transfers.download(e) })
-            }
-            IconButton {
-                icon.source: "image://theme/icon-m-clipboard"
-                enabled: files.selectedCount > 0
-                onClicked: actions.pickFolder(false)
-            }
-            IconButton {
-                icon.source: "image://theme/icon-m-file-folder"
-                enabled: files.selectedCount > 0
-                onClicked: actions.pickFolder(true)
-            }
-            IconButton {
-                icon.source: "image://theme/icon-m-delete"
-                enabled: files.selectedCount > 0
-                onClicked: {
-                    var selected = files.selection()
-                    //% "Deleting %n item(s)"
-                    Remorse.popupAction(page, qsTrId("cloudy-files-deleting-n", selected.length), function() {
-                        for (var i = 0; i < selected.length; ++i)
-                            cloud.remove(page, selected[i].path, app.report)
-                    })
-                    page.selecting = false
-                }
-            }
-        }
-    }
+    SelectionPanel { id: panel; page: page; files: files }
 }

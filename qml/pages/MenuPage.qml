@@ -61,6 +61,26 @@ Page {
                                                   .arg(Format.formatFileSize(cloud.quotaTotal))
             }
             MenuEntry {
+                icon: "image://theme/icon-m-home"
+                //% "Dashboard"
+                text: qsTrId("cloudy-menu-dashboard")
+                visible: cloud.apps.indexOf("dashboard") >= 0
+                onClicked: pageStack.push(Qt.resolvedUrl("DashboardPage.qml"))
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-file-folder"
+                //% "Personal files"
+                text: qsTrId("cloudy-menu-personal")
+                onClicked: page.show("personal", text)
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-people"
+                //% "Team folders"
+                text: qsTrId("cloudy-menu-team")
+                visible: !!cloud.capabilities.groupfolders && !!cloud.capabilities.groupfolders.hasGroupFolders
+                onClicked: page.show("team", text)
+            }
+            MenuEntry {
                 icon: "image://theme/icon-m-favorite"
                 //% "Favourites"
                 text: qsTrId("cloudy-menu-favorites")
@@ -82,7 +102,13 @@ Page {
                 icon: "image://theme/icon-m-image"
                 //% "Media"
                 text: qsTrId("cloudy-menu-media")
-                onClicked: page.show("media", text)
+                onClicked: pageStack.push(Qt.resolvedUrl("GalleryPage.qml"))
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-media-albums"
+                text: qsTrId("cloudy-menu-albums")
+                visible: cloud.apps.indexOf("photos") >= 0
+                onClicked: pageStack.push(Qt.resolvedUrl("AlbumsPage.qml"))
             }
             MenuEntry {
                 icon: "image://theme/icon-m-notifications"

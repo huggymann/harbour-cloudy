@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include <QBuffer>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -99,6 +100,7 @@ void Client::setAccount(const QString &id, const QString &server, const QString 
     m_displayName.clear();
     m_color = DefaultColor;
     m_capabilities.clear();
+    m_apps.clear();
     m_quotaUsed = m_quotaTotal = 0;
     ImageNetworkFactory::setCredentials(server, m_password);
     emit accountChanged();
@@ -324,6 +326,93 @@ void Client::stat(QObject *page, const QString &path, const QJSValue &callback)
     });
 }
 
+void Client::find(QObject *page, const QString &fileId, const QJSValue &callback)
+{
+    QNetworkRequest r = request(davUrl(QStringLiteral("/remote.php/dav/")));
+    r.setRawHeader("Content-Type", "text/xml; charset=utf-8");
+    send("SEARCH", r, Dav::searchBody(m_user, QStringLiteral("id"), fileId, 1), page, [this, callback](QNetworkReply *reply) {
+        const QList<FileEntry> list = Dav::parse(reply->readAll(), filesRoot());
+        callBack(callback, errorText(reply), list.isEmpty() ? QVariant() : QVariant(list.first().toMap()));
+    });
+}
+
+void Client::albums(QObject *page, const QJSValue &callback)
+{
+    const auto read = [this](QNetworkReply *reply, const QString &folder) {
+        QVariantList list;
+        const QString root = photosRoot() + folder;
+        for (const QVariant &v : Dav::parseProps(reply->readAll())) {
+            const QVariantMap m = v.toMap();
+            QString path = m.value(QStringLiteral("href")).toString();
+            while (path.endsWith(QLatin1Char('/')))
+                path.chop(1);
+            const int at = path.indexOf(root + QLatin1Char('/'));
+            if (at < 0)
+                continue; // the list itself
+            const QString name = path.mid(at + root.size() + 1);
+            const QString photo = m.value(QStringLiteral("last-photo")).toString();
+            list.append(QVariantMap{{QStringLiteral("path"), folder + QLatin1Char('/') + name},
+                                    {QStringLiteral("name"), name},
+                                    {QStringLiteral("count"), m.value(QStringLiteral("nbItems")).toInt()},
+                                    {QStringLiteral("photo"), photo.toLongLong() > 0 ? photo : QString()},
+                                    {QStringLiteral("own"), folder == QLatin1String("/albums")}});
+        }
+        return list;
+    };
+    const auto ask = [this, page](const QString &folder, Done done) {
+        QNetworkRequest r = request(davUrl(photosRoot() + folder + QLatin1Char('/')));
+        r.setRawHeader("Depth", "1");
+        send("PROPFIND", r, Dav::albumsBody(), page, done);
+    };
+    ask(QStringLiteral("/albums"), [read, ask, callback](QNetworkReply *own) {
+        const QString error = errorText(own);
+        const QVariantList list = read(own, QStringLiteral("/albums"));
+        if (!error.isEmpty())
+            return callBack(callback, error, list);
+        ask(QStringLiteral("/sharedalbums"), [read, list, callback](QNetworkReply *shared) {
+            // Own albums are shown even if the server knows no shared ones.
+            callBack(callback, QString(), ok(shared) ? list + read(shared, QStringLiteral("/sharedalbums")) : list);
+        });
+    });
+}
+
+void Client::createAlbum(QObject *page, const QString &name, const QJSValue &callback)
+{
+    simple("MKCOL", request(davUrl(photosRoot() + QStringLiteral("/albums/") + name)), QByteArray(), page,
+           {QStringLiteral("/albums")}, callback);
+}
+
+void Client::renameAlbum(QObject *page, const QString &path, const QString &name, const QJSValue &callback)
+{
+    QNetworkRequest r = request(davUrl(photosRoot() + path));
+    r.setRawHeader("Destination", davUrl(photosRoot() + QStringLiteral("/albums/") + name).toEncoded());
+    r.setRawHeader("Overwrite", "F");
+    simple("MOVE", r, QByteArray(), page, {QStringLiteral("/albums")}, callback);
+}
+
+void Client::removeFromAlbums(QObject *page, const QString &path, const QJSValue &callback)
+{
+    if (!path.startsWith(QLatin1String("/albums/")) || path.size() < 9)
+        return;
+    simple("DELETE", request(davUrl(photosRoot() + path)), QByteArray(), page, {Dav::parentPath(path)}, callback);
+}
+
+void Client::addToAlbum(QObject *page, const QString &filePath, const QString &album, const QJSValue &callback)
+{
+    QNetworkRequest r = request(davUrl(filesRoot() + filePath));
+    r.setRawHeader("Destination", davUrl(photosRoot() + album + filePath.mid(filePath.lastIndexOf(QLatin1Char('/'))))
+                                      .toEncoded());
+    r.setRawHeader("Overwrite", "F");
+    const QPointer<QObject> guard(page);
+    send("COPY", r, QByteArray(), this, [this, guard, album, callback](QNetworkReply *reply) {
+        const bool there = status(reply) == 409;
+        if (ok(reply))
+            emit folderChanged(album);
+        if (guard)
+            callBack(callback, there ? QString() : errorText(reply), QVariant());
+    });
+}
+
 void Client::loadText(QObject *page, const QString &path, const QJSValue &callback)
 {
     send("GET", request(davUrl(filesRoot() + path)), QByteArray(), page, [callback](QNetworkReply *reply) {
@@ -470,6 +559,17 @@ void Client::refreshInfo()
         const QString color = caps.value(QStringLiteral("theming")).toObject().value(QStringLiteral("color")).toString();
         if (QRegExp(QStringLiteral("#[0-9a-fA-F]{6}")).exactMatch(color))
             m_color = color;
+    });
+    QUrl url = davUrl(QStringLiteral("/ocs/v2.php/core/navigation/apps"));
+    url.setQuery(QStringLiteral("format=json"));
+    send("GET", request(url), QByteArray(), this, [this](QNetworkReply *reply) {
+        if (!ok(reply))
+            return;
+        m_apps.clear();
+        for (const QJsonValue &app : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("ocs"))
+                                         .toObject().value(QStringLiteral("data")).toArray())
+            m_apps.append(app.toObject().value(QStringLiteral("id")).toString());
+        emit infoChanged();
     });
     get(QStringLiteral("user"), [this](const QJsonObject &data) {
         m_displayName = data.value(QStringLiteral("displayname")).toString();

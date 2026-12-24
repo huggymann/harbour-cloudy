@@ -10,6 +10,7 @@ Page {
 
     property string path: "/"
     property bool move
+    property string heading // for other uses than moving and copying
     property Page first: page // the one that emits picked
     signal picked(string folder)
 
@@ -25,7 +26,7 @@ Page {
         header: Column {
             width: parent.width
             PageHeader {
-                title: page.move
+                title: page.heading !== "" ? page.heading : page.move
                        //% "Move to"
                        ? qsTrId("cloudy-folder-move")
                        //% "Copy to"
@@ -34,7 +35,7 @@ Page {
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
-                enabled: folders.canCreate
+                enabled: folders.canCreate || page.heading !== ""
                 //% "Use this folder"
                 text: qsTrId("cloudy-folder-use")
                 onClicked: {
@@ -48,7 +49,7 @@ Page {
         delegate: ListItem {
             contentHeight: Theme.itemSizeMedium
             onClicked: pageStack.push(Qt.resolvedUrl("FolderPage.qml"),
-                                      { path: model.entry.path, move: page.move, first: page.first })
+                                      { path: model.entry.path, move: page.move, heading: page.heading, first: page.first })
             FileItem { anchors.fill: parent; entry: model.entry; highlighted: parent.highlighted }
         }
         ViewPlaceholder {

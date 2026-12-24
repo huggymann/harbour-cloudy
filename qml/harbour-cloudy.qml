@@ -56,8 +56,10 @@ ApplicationWindow {
                 && entry.size <= 1000000) return "TextPage.qml"
         return ""
     }
-    // entries: the list it came from; the image viewer swipes through it.
-    function view(entry, entries) {
+    function isMedia(entry) { return !entry.isDir && /^(image|video)\//.test(entry.mime) }
+    // entries: the list it came from; the image viewer swipes through it. album: they are photos of
+    // an album (see AlbumPage).
+    function view(entry, entries, album) {
         var page = viewer(entry)
         if (page === "")
             pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
@@ -66,9 +68,20 @@ ApplicationWindow {
             var at = 0
             for (var i = 0; i < images.length; ++i)
                 if (images[i].path === entry.path) at = i
-            pageStack.push(Qt.resolvedUrl("pages/" + page), { entries: images, current: at })
+            pageStack.push(Qt.resolvedUrl("pages/" + page), { entries: images, current: at, album: !!album })
         } else
             pageStack.push(Qt.resolvedUrl("pages/" + page), { entry: entry })
+    }
+    // The file with this id; its details page if `details` or if there is no viewer for it.
+    function openId(page, fileId, details) {
+        cloud.find(page, fileId, function(error, entry) {
+            if (error || !entry)
+                //% "This file is not among your files"
+                report(error || qsTrId("cloudy-open-notyours"))
+            else if (entry.isDir) pageStack.push(Qt.resolvedUrl("pages/FilesPage.qml"), { path: entry.path, title: entry.name })
+            else if (details) pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
+            else view(entry, [entry])
+        })
     }
     function openPath(page, path) {
         cloud.stat(page, path, function(error, entry) {

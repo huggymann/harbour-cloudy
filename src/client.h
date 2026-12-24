@@ -25,6 +25,8 @@ class Client : public QObject
     Q_PROPERTY(QString server READ server NOTIFY accountChanged)
     Q_PROPERTY(QString user READ user NOTIFY accountChanged)
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY infoChanged)
+    // The ids of the apps in the server's menu, e.g. "dashboard", "photos".
+    Q_PROPERTY(QStringList apps READ apps NOTIFY infoChanged)
     Q_PROPERTY(QString color READ color NOTIFY infoChanged)
     Q_PROPERTY(QString displayName READ displayName NOTIFY infoChanged)
     Q_PROPERTY(double quotaUsed READ quotaUsed NOTIFY infoChanged)
@@ -39,6 +41,7 @@ public:
     QString server() const { return m_server; }
     QString user() const { return m_user; }
     QVariantMap capabilities() const { return m_capabilities; }
+    QStringList apps() const { return m_apps; }
     QString color() const { return m_color; }
     QString displayName() const { return m_displayName.isEmpty() ? m_user : m_displayName; }
     double quotaUsed() const { return m_quotaUsed; }
@@ -50,6 +53,8 @@ public:
 
     QString filesRoot() const { return QStringLiteral("/remote.php/dav/files/") + m_user; }
     QString trashRoot() const { return QStringLiteral("/remote.php/dav/trashbin/") + m_user + QStringLiteral("/trash"); }
+    QString photosRoot() const { return QStringLiteral("/remote.php/dav/photos/") + m_user; }
+    QString teamRoot() const { return QStringLiteral("/remote.php/dav/groupfolders/") + m_user; }
     QUrl davUrl(const QString &decodedPath) const; // e.g. filesRoot() + entry.path
     QNetworkRequest request(const QUrl &url) const;
     // Calls done when finished unless `context` or the account is gone by then.
@@ -74,6 +79,17 @@ public:
     Q_INVOKABLE void removeFromTrash(QObject *page, const QString &path, const QJSValue &callback);
     // The entry of one path, as in a listing.
     Q_INVOKABLE void stat(QObject *page, const QString &path, const QJSValue &callback);
+    // The entry of the file with this id, wherever it is; null if there is none.
+    Q_INVOKABLE void find(QObject *page, const QString &fileId, const QJSValue &callback);
+    // Albums refer to files; none of these operations changes a file. callback(error, [{path, name,
+    // count, photo, own}]); `path` as FileModel's "album" view wants it, `photo` a file id or "".
+    Q_INVOKABLE void albums(QObject *page, const QJSValue &callback);
+    Q_INVOKABLE void createAlbum(QObject *page, const QString &name, const QJSValue &callback);
+    Q_INVOKABLE void renameAlbum(QObject *page, const QString &path, const QString &name, const QJSValue &callback);
+    // An album ("/albums/Name") or a photo's place in one ("/albums/Name/12-a.jpg").
+    Q_INVOKABLE void removeFromAlbums(QObject *page, const QString &path, const QJSValue &callback);
+    // A photo that is already in the album is no error.
+    Q_INVOKABLE void addToAlbum(QObject *page, const QString &filePath, const QString &album, const QJSValue &callback);
     // Text files up to 1 MB. saveText replaces only the version with this ETag.
     Q_INVOKABLE void loadText(QObject *page, const QString &path, const QJSValue &callback);
     Q_INVOKABLE void saveText(QObject *page, const QString &path, const QString &etag, const QString &text,
@@ -106,6 +122,7 @@ private:
     QString m_accountId, m_server, m_user, m_displayName, m_color;
     QByteArray m_password; // the Authorization header
     QVariantMap m_capabilities;
+    QStringList m_apps;
     double m_quotaUsed = 0;
     double m_quotaTotal = 0;
 };

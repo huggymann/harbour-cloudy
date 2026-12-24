@@ -29,7 +29,8 @@ struct FileEntry
     bool encrypted = false;
     bool locked = false;
     int unreadComments = 0;
-    QString originalPath; // trash only: where it was
+    QString mount;       // "group" for a team folder, "shared", "external"; empty for own files
+    QString originalPath; // trash: where it was; team folders: where it is mounted
 
     QVariantMap toMap() const;
 };
@@ -54,8 +55,13 @@ QString likeEscape(const QString &text); // for the literal of d:like
 QByteArray propfindBody();
 QByteArray trashBody();
 QByteArray favoritesBody();
-// kind: "recent", "media" or "search" (names containing `text`).
-QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit);
+QByteArray teamBody();   // team folders
+QByteArray albumsBody(); // the list of albums
+QByteArray albumBody();  // the photos of one album
+// kind: "recent", "media", "image", "video", "search" (names containing `text`) or "id" (the file
+// with the id `text`). Looks in `folder` and everything below it.
+QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit,
+                      const QString &folder = QStringLiteral("/"));
 
 } // namespace Dav
 

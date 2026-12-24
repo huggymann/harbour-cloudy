@@ -18,11 +18,14 @@ class Settings;
 class FileModel : public QAbstractListModel
 {
     Q_OBJECT
-    // "files", "favorites", "recent", "media", "search" or "trash".
+    // "files", "favorites", "recent", "search", "trash";
+    // "personal": the root without shares and team folders; "team": the team folders;
+    // "media", "image", "video": below `path`; "album": the photos of the album `path`.
     Q_PROPERTY(QString view MEMBER m_view NOTIFY sourceChanged)
     Q_PROPERTY(QString path MEMBER m_path NOTIFY sourceChanged)
     Q_PROPERTY(QString query MEMBER m_query NOTIFY sourceChanged)
     Q_PROPERTY(bool foldersOnly MEMBER m_foldersOnly NOTIFY sourceChanged)
+    Q_PROPERTY(int limit MEMBER m_limit NOTIFY sourceChanged) // of the views that search
     Q_PROPERTY(bool busy READ busy NOTIFY stateChanged)
     Q_PROPERTY(bool loaded READ loaded NOTIFY stateChanged)
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
@@ -49,9 +52,15 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QVariantMap get(int row) const;
     Q_INVOKABLE void toggleSelected(int row);
+    Q_INVOKABLE bool isSelected(int row) const;
     Q_INVOKABLE void selectAll();
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE QVariantList selection() const;
+
+    // For a grid in sections: [{day, first, count}], each at most `columns` entries of one month;
+    // `day` is a date in the month for its first row, otherwise null.
+    Q_INVOKABLE QVariantList monthRows(int columns) const;
+    static QVariantList monthRows(const QList<FileEntry> &entries, int columns);
 
     static void sort(QList<FileEntry> &entries, const QString &by, bool descending, bool foldersFirst,
                      bool favoritesFirst);
@@ -67,11 +76,13 @@ private:
     void apply(); // filter and sort m_all into m_entries
     QString cacheFile() const;
     QString root() const;
+    bool isFolder() const; // a folder's own list, sorted as in the settings
 
     QString m_view = QStringLiteral("files");
     QString m_path = QStringLiteral("/");
     QString m_query;
     bool m_foldersOnly = false;
+    int m_limit = 100;
     QList<FileEntry> m_all;
     QList<FileEntry> m_entries;
     FileEntry m_folder; // the listed folder itself

@@ -140,6 +140,35 @@ private slots:
         FileModel::sort(l, "size", true, true, false);
         QCOMPARE(names(), QString("z B2 y b10"));
     }
+    void monthRows()
+    {
+        QList<FileEntry> l;
+        const auto add = [&l](int month, int n) {
+            for (int i = 0; i < n; ++i) {
+                FileEntry e;
+                e.modified = QDateTime(QDate(2026, month, 15), QTime(12, 0), Qt::UTC);
+                l.append(e);
+            }
+        };
+        QVERIFY(FileModel::monthRows(l, 3).isEmpty());
+        add(5, 4);
+        add(3, 3);
+        add(2, 1);
+        QStringList rows;
+        for (const QVariant &v : FileModel::monthRows(l, 3)) {
+            const QVariantMap m = v.toMap();
+            rows << QString("%1:%2+%3").arg(m["day"].toDate().month()).arg(m["first"].toInt()).arg(m["count"].toInt());
+        }
+        QCOMPARE(rows.join(' '), QString("5:0+3 0:3+1 3:4+3 2:7+1"));
+    }
+    void searchBodies()
+    {
+        const QByteArray folder = Dav::searchBody("me", "image", "", 9, QString::fromUtf8("/Fötos <1>"));
+        QVERIFY(folder.contains("<d:href>/files/me/F\xc3\xb6tos &lt;1&gt;</d:href>"));
+        QVERIFY(folder.contains("image/%") && !folder.contains("video/%"));
+        const QByteArray id = Dav::searchBody("me", "id", "12", 1);
+        QVERIFY(id.contains("<oc:fileid/></d:prop><d:literal>12<") && id.contains("<d:href>/files/me</d:href>"));
+    }
 };
 
 // "server" as the first argument runs the tests against a real server instead (docs/testing.md).

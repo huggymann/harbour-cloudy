@@ -31,8 +31,8 @@ FileModel::FileModel(QObject *parent)
     if (!client)
         return;
     connect(client, &Client::folderChanged, this, [this](const QString &folder) {
-        if (m_view == QLatin1String("files") ? folder == m_path
-                                             : (m_view == QLatin1String("trash")) == (folder == QLatin1String("trash")))
+        if (isFolder() ? folder == m_path
+                       : (m_view == QLatin1String("trash")) == (folder == QLatin1String("trash")))
             refresh();
     });
     connect(settings, &Settings::sortByChanged, this, &FileModel::apply);
@@ -68,12 +68,20 @@ QHash<int, QByteArray> FileModel::roleNames() const
 
 bool FileModel::canCreate() const
 {
-    return m_view == QLatin1String("files") && m_folder.permissions.contains(QLatin1String("CK"));
+    return isFolder() && m_folder.permissions.contains(QLatin1String("CK"));
+}
+
+bool FileModel::isFolder() const
+{
+    return m_view == QLatin1String("files") || m_view == QLatin1String("personal");
 }
 
 QString FileModel::root() const
 {
-    return m_view == QLatin1String("trash") ? client->trashRoot() : client->filesRoot();
+    return m_view == QLatin1String("trash") ? client->trashRoot()
+         : m_view == QLatin1String("album") ? client->photosRoot()
+         : m_view == QLatin1String("team")  ? client->teamRoot()
+                                            : client->filesRoot();
 }
 
 QString FileModel::cacheFile() const
@@ -110,8 +118,13 @@ void FileModel::refresh()
     QByteArray verb = "PROPFIND";
     QByteArray body = Dav::propfindBody();
     QNetworkRequest request;
-    if (m_view == QLatin1String("files")) {
+    if (isFolder() || m_view == QLatin1String("album")) {
         request = client->request(client->davUrl(root() + m_path));
+        if (m_view == QLatin1String("album"))
+            body = Dav::albumBody();
+    } else if (m_view == QLatin1String("team")) {
+        request = client->request(client->davUrl(root() + QLatin1Char('/')));
+        body = Dav::teamBody();
     } else if (m_view == QLatin1String("trash")) {
         request = client->request(client->davUrl(root() + QLatin1Char('/')));
         body = Dav::trashBody();
@@ -122,8 +135,7 @@ void FileModel::refresh()
     } else {
         request = client->request(client->davUrl(QStringLiteral("/remote.php/dav/")));
         verb = "SEARCH";
-        body = Dav::searchBody(client->user(), m_view, m_query.trimmed(),
-                               m_view == QLatin1String("media") ? 1000 : 100);
+        body = Dav::searchBody(client->user(), m_view, m_query.trimmed(), m_limit, m_path);
         request.setRawHeader("Content-Type", "text/xml; charset=utf-8");
     }
     if (verb == "PROPFIND")
@@ -164,10 +176,17 @@ void FileModel::accept(const QByteArray &xml, bool fromCache)
         }
         return;
     }
-    const QString self = m_view == QLatin1String("files") ? m_path : QStringLiteral("/");
+    const QString self = isFolder() || m_view == QLatin1String("album") ? m_path : QStringLiteral("/");
     for (int i = entries.size() - 1; i >= 0; --i) {
         if (entries.at(i).path == self)
             m_folder = entries.takeAt(i);
+    }
+    if (m_view == QLatin1String("team")) {
+        for (FileEntry &e : entries) {
+            if (!e.originalPath.isEmpty())
+                e.path = e.originalPath; // from here on an ordinary folder
+            e.permissions.remove(QRegExp(QStringLiteral("[DNV]"))); // the team's, not the user's to delete
+        }
     }
     m_all = entries;
     m_shown = xml;
@@ -203,12 +222,15 @@ void FileModel::apply()
     for (const FileEntry &e : m_all) {
         if ((m_foldersOnly && !e.isDir) || (!settings->showHidden() && e.name.startsWith(QLatin1Char('.'))))
             continue;
+        if (m_view == QLatin1String("personal")
+            && (e.permissions.contains(QLatin1Char('S')) || e.mount == QLatin1String("shared") || e.mount == QLatin1String("group")))
+            continue;
         entries.append(e);
         present.insert(e.path);
     }
-    if (m_view == QLatin1String("files") || m_view == QLatin1String("favorites"))
+    if (isFolder() || m_view == QLatin1String("favorites") || m_view == QLatin1String("team"))
         sort(entries, settings->sortBy(), settings->sortDescending(), settings->foldersFirst(),
-             settings->favoritesFirst() && m_view == QLatin1String("files"));
+             settings->favoritesFirst() && isFolder());
     else // the views ordered by time
         sort(entries, QStringLiteral("date"), true, false, false);
     beginResetModel();
@@ -217,6 +239,31 @@ void FileModel::apply()
     endResetModel();
     emit countChanged();
     emit selectionChanged();
+}
+
+QVariantList FileModel::monthRows(int columns) const
+{
+    return monthRows(m_entries, columns);
+}
+
+QVariantList FileModel::monthRows(const QList<FileEntry> &entries, int columns)
+{
+    const auto monthOf = [&entries](int row) {
+        const QDate day = entries.at(row).modified.toLocalTime().date();
+        return QDate(day.year(), day.month(), 1);
+    };
+    QVariantList rows;
+    QDate last;
+    for (int first = 0, count = 0; first < entries.size(); first += count) {
+        const QDate month = monthOf(first);
+        count = 1;
+        while (count < columns && first + count < entries.size() && monthOf(first + count) == month)
+            ++count;
+        rows.append(QVariantMap{{QStringLiteral("day"), first == 0 || month != last ? QVariant(QDateTime(month)) : QVariant()},
+                                {QStringLiteral("first"), first}, {QStringLiteral("count"), count}});
+        last = month;
+    }
+    return rows;
 }
 
 QVariantMap FileModel::get(int row) const
@@ -233,6 +280,11 @@ void FileModel::toggleSelected(int row)
         m_selected.insert(path);
     emit dataChanged(index(row), index(row), {SelectedRole});
     emit selectionChanged();
+}
+
+bool FileModel::isSelected(int row) const
+{
+    return row >= 0 && row < m_entries.size() && m_selected.contains(m_entries.at(row).path);
 }
 
 void FileModel::selectAll()

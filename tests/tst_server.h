@@ -268,6 +268,104 @@ private slots:
         QCOMPARE(call([&](const QJSValue &cb) { client->restore(this, deleted, cb); }), QString());
         QVERIFY(exists(path));
     }
+    // Uses the example photos of a new account.
+    void albums()
+    {
+        const auto list = [this]() {
+            const QString error = call([&](const QJSValue &cb) { client->albums(this, cb); });
+            return error.isEmpty() ? result.toList() : QVariantList{error};
+        };
+        const auto find = [&list](const QString &name) {
+            for (const QVariant &v : list()) {
+                if (v.toMap().value("name").toString() == name)
+                    return v.toMap();
+            }
+            return QVariantMap();
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(client->apps().contains("photos") && client->apps().contains("dashboard"), 20000);
+        const QString stamp = QString::number(QDateTime::currentMSecsSinceEpoch());
+        const QString name = QString::fromUtf8("Älbum #% ") + stamp, other = "Other " + stamp;
+        const QString photo = folder + QString::fromUtf8("/Frög #1.jpg");
+        QCOMPARE(call([&](const QJSValue &cb) { client->copy(this, "/Photos/Frog.jpg", photo, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->createAlbum(this, name, cb); }), QString());
+        QVERIFY(!call([&](const QJSValue &cb) { client->createAlbum(this, name, cb); }).isEmpty());
+        const QString path = find(name).value("path").toString();
+        QCOMPARE(path, "/albums/" + name);
+        QCOMPARE(call([&](const QJSValue &cb) { client->addToAlbum(this, photo, path, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->addToAlbum(this, photo, path, cb); }), QString()); // again
+        const QString id = entry(photo).value("fileId").toString();
+        QCOMPARE(find(name).value("count").toInt(), 1);
+        QCOMPARE(find(name).value("photo").toString(), id);
+
+        QCOMPARE(call([&](const QJSValue &cb) { client->createAlbum(this, other, cb); }), QString());
+        QVERIFY(!call([&](const QJSValue &cb) { client->renameAlbum(this, path, other, cb); }).isEmpty()); // taken
+        QCOMPARE(find(name).value("count").toInt(), 1);
+        QCOMPARE(call([&](const QJSValue &cb) { client->removeFromAlbums(this, "/albums/" + other, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->renameAlbum(this, path, other, cb); }), QString());
+
+        FileModel::setShared(client, settings);
+        FileModel photos;
+        photos.setProperty("view", "album");
+        photos.setProperty("path", "/albums/" + other);
+        photos.refresh();
+        QTRY_VERIFY_WITH_TIMEOUT(photos.loaded() && !photos.busy(), 20000);
+        QCOMPARE(photos.count(), 1);
+        QCOMPARE(photos.get(0).value("name").toString(), QString::fromUtf8("Frög #1.jpg"));
+        QCOMPARE(photos.get(0).value("fileId").toString(), id);
+        QCOMPARE(call([&](const QJSValue &cb) { client->find(this, id, cb); }), QString());
+        QCOMPARE(result.toMap().value("path").toString(), photo);
+
+        const QString place = photos.get(0).value("path").toString();
+        QCOMPARE(call([&](const QJSValue &cb) { client->removeFromAlbums(this, place, cb); }), QString());
+        QCOMPARE(find(other).value("count").toInt(), 0);
+        QVERIFY(exists(photo));
+        QCOMPARE(call([&](const QJSValue &cb) { client->addToAlbum(this, photo, "/albums/" + other, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->removeFromAlbums(this, "/albums/" + other, cb); }), QString());
+        QVERIFY(find(other).isEmpty());
+        QVERIFY(exists(photo)); // deleting an album keeps its photos
+
+        FileModel media; // of one folder
+        media.setProperty("view", "image");
+        media.setProperty("path", folder);
+        media.refresh();
+        QTRY_VERIFY_WITH_TIMEOUT(media.loaded() && !media.busy(), 20000);
+        QCOMPARE(media.count(), 1);
+        QCOMPARE(media.get(0).value("path").toString(), photo);
+        QCOMPARE(call([&](const QJSValue &cb) { client->find(this, "999999999", cb); }), QString());
+        QVERIFY(!result.toMap().contains("path"));
+    }
+    void dashboard()
+    {
+        const QString api = "apps/dashboard/api/";
+        QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "GET", api + "v1/widgets", {}, cb); }), QString());
+        QVERIFY(!result.toMap().value("activity").toMap().value("title").toString().isEmpty());
+        QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "GET", api + "v2/widget-items",
+            {{"widgets[0]", "activity"}, {"widgets[1]", "files-favorites"}, {"limit", 5}}, cb); }), QString());
+        QVERIFY(result.toMap().value("activity").toMap().contains("items"));
+        QVERIFY(result.toMap().contains("files-favorites"));
+    }
+    void personalAndTeam()
+    {
+        const auto paths = [](const QString &view) {
+            FileModel list;
+            list.setProperty("view", view);
+            list.refresh();
+            QStringList found;
+            for (int i = 0; i < 400 && (!list.loaded() || list.busy()); ++i)
+                QTest::qWait(50);
+            for (int i = 0; i < list.count(); ++i)
+                found << list.get(i).value("path").toString();
+            return found;
+        };
+        const QStringList all = paths("files"), own = paths("personal");
+        QVERIFY(own.contains(folder));
+        if (!client->capabilities().value("groupfolders").toMap().value("hasGroupFolders").toBool())
+            QSKIP("this server has no team folders");
+        const QStringList team = paths("team");
+        QVERIFY(!team.isEmpty());
+        for (const QString &path : team)
+            QVERIFY(all.contains(path) && !own.contains(path));
+    }
     void views()
     {
         for (const QString &view : {QString("files"), QString("favorites"), QString("recent"), QString("media"), QString("search")}) {

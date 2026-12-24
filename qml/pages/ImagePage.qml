@@ -9,6 +9,7 @@ Page {
 
     property var entries: []
     property int current
+    property bool album // the entries are places in an album, not files
     readonly property var entry: entries[view.currentIndex] || {}
     property bool bars
 
@@ -102,7 +103,8 @@ Page {
         IconButton {
             anchors.centerIn: parent
             icon.source: "image://theme/icon-m-about"
-            onClicked: pageStack.push(Qt.resolvedUrl("DetailsPage.qml"), { entry: page.entry })
+            onClicked: page.album ? app.openId(page, page.entry.fileId, true)
+                                  : pageStack.push(Qt.resolvedUrl("DetailsPage.qml"), { entry: page.entry })
         }
     }
 }

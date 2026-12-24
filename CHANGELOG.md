@@ -3,6 +3,14 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [0.2.0] - unreleased
+
+- **Dashboard**: the widgets of the server's dashboard, such as recommended files and activity
+- **Media**: photos and videos by month; only photos, only videos, or only one folder
+- **Albums**: create, rename, delete; add photos and take them out; albums shared with you
+- **Personal files** and **team folders** in the main menu
+- Fixed: the menu of a file covered the files below it and was hard to read
+
 ## [0.1.0] - 2026-12-24
 
 The first version.

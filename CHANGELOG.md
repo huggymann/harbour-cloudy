@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [0.3.2] - unreleased
+## [0.3.2] - 2026-12-24
 
 - Login: Sailfish's browser shows an empty login page for some newer Nextcloud versions. While
   waiting, Cloudy now offers an app password or the link for another browser

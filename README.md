@@ -43,8 +43,9 @@ scratch for Sailfish OS.
 
 Cloudy needs Sailfish OS 5.1 or newer and a Nextcloud server.
 
-There is no release yet. Until then, [build it](#build) and install the RPM for your phone
-(`aarch64` for the Xperia 10 II and newer, `armv7hl` for older phones):
+Download the RPM for your phone from the
+[latest release](https://github.com/huggymann/harbour-cloudy/releases/latest) (`aarch64` for the
+Xperia 10 II and newer, `armv7hl` for older phones) and install it:
 `devel-su pkcon install-local harbour-cloudy-<version>-1.aarch64.rpm`. The Jolla Store and
 SailfishOS:Chum are planned; Cloudy is built to the rules of both.
 

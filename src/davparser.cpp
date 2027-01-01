@@ -25,6 +25,7 @@ QVariantMap FileEntry::toMap() const
     m.insert(QStringLiteral("locked"), locked);
     m.insert(QStringLiteral("unreadComments"), unreadComments);
     m.insert(QStringLiteral("mount"), mount);
+    m.insert(QStringLiteral("received"), received());
     m.insert(QStringLiteral("originalPath"), originalPath);
     return m;
 }
@@ -36,7 +37,7 @@ const char Props[] =
     "<d:getlastmodified/><d:getetag/><d:getcontenttype/><d:getcontentlength/><d:resourcetype/>"
     "<oc:fileid/><oc:permissions/><oc:size/><oc:favorite/><oc:share-types/>"
     "<oc:owner-display-name/><oc:comments-unread/><nc:has-preview/><nc:is-encrypted/><nc:lock/>"
-    "<nc:mount-type/>";
+    "<nc:mount-type/><nc:is-mount-root/>";
 const char Namespaces[] =
     " xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\"";
 
@@ -98,6 +99,8 @@ void readProp(QXmlStreamReader &xml, FileEntry &e)
         e.locked = on;
     else if (tag == QLatin1String("mount-type"))
         e.mount = text;
+    else if (tag == QLatin1String("is-mount-root"))
+        e.mountRoot = on;
     else if (tag == QLatin1String("mount-point"))
         e.originalPath = text;
     else if (tag == QLatin1String("trashbin-filename") || tag == QLatin1String("file-name"))

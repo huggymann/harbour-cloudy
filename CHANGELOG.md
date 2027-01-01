@@ -5,6 +5,7 @@ versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+- **Leave a share** you received. Cloudy used to call this "Delete", although the owner keeps the files
 - Fixed: a folder could not be removed from automatic upload, it was back after opening the page again
 
 ## [1.1.0] - 2027-01-01

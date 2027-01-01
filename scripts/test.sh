@@ -8,7 +8,7 @@ set -eu
 . "$(dirname "$0")/dev-image.sh"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 docker run --rm -i -e SFOS="$SFOS" $CACHE ${DOCKER_NETWORK:+--network "$DOCKER_NETWORK"} \
-  -e CLOUDY_TEST_SERVER -e CLOUDY_TEST_USER -e CLOUDY_TEST_PASSWORD -v "$ROOT:/src:ro" "$IMAGE" sh -euc '
+  -e CLOUDY_TEST_SERVER -e CLOUDY_TEST_USER -e CLOUDY_TEST_PASSWORD -e CLOUDY_TEST_OTHER_PASSWORD -v "$ROOT:/src:ro" "$IMAGE" sh -euc '
     T=SailfishOS-$SFOS-i486
     n=1
     until sb2 -t $T rpm -q qt5-qttest-devel >/dev/null 2>&1 ||

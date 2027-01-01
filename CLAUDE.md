@@ -53,5 +53,6 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - A list from the cache is there before the header has its height: see `FilesView`'s header.
 - `FolderSync` doesn't list a folder with a known ETag: whatever removes rows from `sync_files` must drop `sync_dirs`.
 - Qt has one global lock for TLS handshakes: a TLS server in a test needs its own thread.
+- WebDAV `DELETE` leaves a received share only on its root (`nc:is-mount-root`); inside, it deletes the owner's files.
 - `devel-su` takes the command as arguments, not as `-c "…"`.
 - Sailjail: `OrganizationName=org.cloudy`, `ApplicationName=harbour-cloudy`, as in `main.cpp`.

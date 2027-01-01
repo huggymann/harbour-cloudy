@@ -141,6 +141,17 @@ Page {
                                            function(error) { app.report(error); page.reload() })
             }
             MenuEntry {
+                visible: page.entry.received
+                icon: "image://theme/icon-m-clear"
+                text: qsTrId("cloudy-share-leave")
+                onClicked: Remorse.popupAction(page, qsTrId("cloudy-share-leaving"), function() {
+                    cloud.remove(page, page.entry.path, function(error) {
+                        app.report(error)
+                        if (!error && pageStack.currentPage === page) pageStack.pop()
+                    })
+                })
+            }
+            MenuEntry {
                 icon: "image://theme/icon-m-website"
                 text: qsTrId("cloudy-open-browser")
                 onClicked: Qt.openUrlExternally(cloud.server + "/index.php/f/" + page.entry.fileId)

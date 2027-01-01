@@ -13,7 +13,6 @@ Page {
         if (waiting > 0) return // or its answers would be in the list twice
         list.clear()
         fetch("true")
-        fetch("false")
     }
     function fetch(withMe) {
         ++waiting
@@ -28,6 +27,8 @@ Page {
                 list.append({ path: path, folder: data[i].item_type === "folder", withMe: withMe === "true",
                               who: withMe === "true" ? data[i].displayname_owner : (data[i].share_with_displayname || "") })
             }
+            // One after the other: no row moves under the finger because the first answer came second.
+            if (withMe === "true") fetch("false")
         })
     }
     Component.onCompleted: load()
@@ -50,6 +51,24 @@ Page {
             MenuItem { text: qsTrId("cloudy-refresh"); onClicked: page.load() }
         }
         delegate: MenuEntry {
+            id: item
+            menu: model.withMe ? leaveMenu : null
+            // Not in the menu: that is gone when the time is up, and a function of its own with it.
+            function leave() {
+                var path = model.path
+                remorseAction(qsTrId("cloudy-share-leaving"), function() {
+                    cloud.remove(page, path, function(error) { app.report(error); page.load() })
+                })
+            }
+            Component {
+                id: leaveMenu
+                ContextMenu {
+                    MenuItem {
+                        text: qsTrId("cloudy-share-leave")
+                        onClicked: item.leave()
+                    }
+                }
+            }
             icon: "image://theme/" + (model.folder ? "icon-m-file-folder" : "icon-m-document")
             text: model.path.substring(model.path.lastIndexOf("/") + 1) + (model.who !== "" ? " · " + model.who : "")
             onClicked: app.openPath(page, model.path)

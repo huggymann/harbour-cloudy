@@ -127,8 +127,11 @@ Item {
 
             function removeEntry() {
                 var path = model.entry.path
-                //% "Deleting"
-                remorseAction(qsTrId("cloudy-files-deleting"), function() { cloud.remove(page, path, app.report) })
+                remorseAction(model.entry.received
+                              //% "Leaving the share"
+                              ? qsTrId("cloudy-share-leaving")
+                              //% "Deleting"
+                              : qsTrId("cloudy-files-deleting"), function() { cloud.remove(page, path, app.report) })
             }
 
             FileItem {
@@ -175,8 +178,11 @@ Item {
                     }
                     MenuItem {
                         visible: model.entry.permissions.indexOf("D") >= 0
-                        //% "Delete"
-                        text: qsTrId("cloudy-files-delete")
+                        text: model.entry.received
+                              //% "Leave this share"
+                              ? qsTrId("cloudy-share-leave")
+                              //% "Delete"
+                              : qsTrId("cloudy-files-delete")
                         onClicked: item.removeEntry()
                     }
                 }

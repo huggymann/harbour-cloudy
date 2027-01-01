@@ -39,6 +39,21 @@ private slots:
         QCOMPARE(f.fileId, QString("85"));
         QCOMPARE(f.modified, QDateTime(QDate(2026, 12, 23), QTime(20, 7, 31), Qt::UTC));
     }
+    // Only the shared folder itself can be left. Deleting something in it is the owner's loss.
+    void receivedShare()
+    {
+        QByteArray xml = load("folder.xml");
+        const auto received = [&xml](const QByteArray &props) {
+            QByteArray changed = xml;
+            changed.replace("<oc:fileid>85</oc:fileid>", "<oc:fileid>85</oc:fileid>" + props);
+            return Dav::parse(changed, "/remote.php/dav/files/admin")[1].toMap()["received"].toBool();
+        };
+        QVERIFY(received("<nc:mount-type>shared</nc:mount-type><nc:is-mount-root>true</nc:is-mount-root>"));
+        QVERIFY(!received("<nc:mount-type>shared</nc:mount-type><nc:is-mount-root>false</nc:is-mount-root>"));
+        QVERIFY(!received("<nc:mount-type>shared</nc:mount-type>")); // an old server
+        QVERIFY(!received("<nc:mount-type>group</nc:mount-type><nc:is-mount-root>true</nc:is-mount-root>"));
+        QVERIFY(!received(""));
+    }
     void searchResult()
     {
         const auto list = Dav::parse(load("search.xml"), "/remote.php/dav/files/admin");

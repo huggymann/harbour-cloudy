@@ -15,5 +15,11 @@ until docker exec $NAME curl -s http://localhost/status.php | grep -q '"installe
   n=$((n + 1)); [ $n -lt 60 ] || { docker logs --tail 20 $NAME; exit 1; }
   sleep 2
 done
-DOCKER_NETWORK=container:$NAME CLOUDY_TEST_SERVER=http://localhost CLOUDY_TEST_USER=admin \
+# Somebody else, to share with.
+OTHER=$(head -c 18 /dev/urandom | base64 | tr -d '+/=')
+docker exec -u www-data -e OC_PASS="$OTHER" $NAME php occ user:add --password-from-env other >/dev/null
+# The first login copies the example files. Until that is done, the server answers other requests with 503.
+docker exec -e OTHER="$OTHER" $NAME sh -c 'curl -sf -o /dev/null -u "other:$OTHER" -X PROPFIND -H "Depth: 0" \
+  http://localhost/remote.php/dav/files/other/'
+CLOUDY_TEST_OTHER_PASSWORD=$OTHER DOCKER_NETWORK=container:$NAME CLOUDY_TEST_SERVER=http://localhost CLOUDY_TEST_USER=admin \
   CLOUDY_TEST_PASSWORD=$PASSWORD "$(dirname "$0")/test.sh"

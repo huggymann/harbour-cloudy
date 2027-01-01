@@ -1133,5 +1133,13 @@
         <source>Select</source>
         <translation>Auswählen</translation>
     </message>
+    <message id="cloudy-share-leaving">
+        <source>Leaving the share</source>
+        <translation>Freigabe wird verlassen</translation>
+    </message>
+    <message id="cloudy-share-leave">
+        <source>Leave this share</source>
+        <translation>Diese Freigabe verlassen</translation>
+    </message>
 </context>
 </TS>

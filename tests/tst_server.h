@@ -57,7 +57,11 @@ class TestServer : public QObject
         QNetworkRequest r = client->request(client->davUrl(client->filesRoot() + path));
         r.setRawHeader("Depth", "0");
         client->send("PROPFIND", r, Dav::propfindBody(), this, [&](QNetworkReply *reply) {
-            const auto l = Dav::parse(reply->readAll(), client->filesRoot());
+            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            const QByteArray body = reply->readAll();
+            if (status != 207 && status != 404)
+                qWarning() << path << status << reply->errorString() << body.left(500);
+            const auto l = Dav::parse(body, client->filesRoot());
             if (!l.isEmpty())
                 result = l.first().toMap();
             done = true;
@@ -249,6 +253,42 @@ private slots:
         QVERIFY(entry(path).value("shared").toBool());
         QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "DELETE", api + "/" + id, {}, cb); }), QString());
         QVERIFY(!entry(path).value("shared").toBool());
+    }
+    void leaveShare()
+    {
+        if (qEnvironmentVariableIsEmpty("CLOUDY_TEST_OTHER_PASSWORD"))
+            QSKIP("needs a second user");
+        const QString path = folder + "/for other";
+        QCOMPARE(call([&](const QJSValue &cb) { client->createFolder(this, path, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->createFile(this, path + "/a.txt", "mine", cb); }), QString());
+        const auto share = [&]() {
+            return call([&](const QJSValue &cb) {
+                client->ocs(this, "POST", "apps/files_sharing/api/v1/shares",
+                            {{"path", path}, {"shareType", 0}, {"shareWith", "other"}, {"permissions", 31}}, cb);
+            });
+        };
+        QCOMPARE(share(), QString());
+        const QString id = result.toMap()["id"].toString();
+        QCOMPARE(call([&](const QJSValue &cb) {
+            client->ocs(this, "PUT", "apps/files_sharing/api/v1/shares/" + id,
+                        {{"attributes", "[{\"scope\":\"permissions\",\"key\":\"download\",\"value\":false}]"}}, cb);
+        }), QString());
+        QVERIFY(result.toMap()["attributes"].toString().contains("\"value\":false"));
+        QVERIFY(!entry(path)["received"].toBool()); // not for the owner
+
+        Client *own = client;
+        Client other;
+        other.setAccount("other", qgetenv("CLOUDY_TEST_SERVER"), "other", "other", qgetenv("CLOUDY_TEST_OTHER_PASSWORD"));
+        client = &other;
+        const QVariantMap root = entry("/for other"), inside = entry("/for other/a.txt");
+        const QString left = call([&](const QJSValue &cb) { client->remove(this, "/for other", cb); });
+        const bool gone = !exists("/for other");
+        client = own;
+        QVERIFY(root["received"].toBool());
+        QVERIFY(!inside.isEmpty() && !inside["received"].toBool());
+        QCOMPARE(left, QString());
+        QVERIFY(gone);
+        QVERIFY(exists(path + "/a.txt")); // the owner has lost nothing
     }
     void trash()
     {

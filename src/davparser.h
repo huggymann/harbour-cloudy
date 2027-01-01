@@ -30,8 +30,12 @@ struct FileEntry
     bool locked = false;
     int unreadComments = 0;
     QString mount;       // "group" for a team folder, "shared", "external"; empty for own files
+    bool mountRoot = false; // the shared folder or file itself, not something in it
     QString originalPath; // trash: where it was; team folders: where it is mounted
 
+    // Shared with the user by somebody else: deleting it only ends that. What is inside belongs to the
+    // owner and would really be deleted.
+    bool received() const { return mountRoot && mount == QLatin1String("shared"); }
     QVariantMap toMap() const;
 };
 

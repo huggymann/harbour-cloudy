@@ -5,6 +5,21 @@
 **Your Nextcloud on Sailfish OS.** Browse, upload, download and share your files with a native
 app.
 
+Cloudy brings the files, photos and albums on your own Nextcloud server to your Sailfish phone. It
+starts with a dashboard of your latest photos, recommended files and activity; from there you swipe
+to your files, media and albums. It is built with Sailfish's own controls and connects only to your
+server: no ads and no tracking.
+
+<table>
+<tr>
+<td><a href="https://github.com/huggymann/harbour-cloudy/releases/latest"><img src="docs/assets/qr-download.svg" width="180" alt="QR code: opens the latest release of Cloudy"></a></td>
+<td><b>Get Cloudy</b><br>Scan the code with your phone, or open the
+<a href="https://github.com/huggymann/harbour-cloudy/releases/latest">latest release</a>.<br>
+Take the <code>aarch64</code> file for the Xperia 10 II and newer, <code>armv7hl</code> for older phones.<br>
+<a href="#install">How to install it</a></td>
+</tr>
+</table>
+
 [![CI](https://github.com/huggymann/harbour-cloudy/actions/workflows/ci.yml/badge.svg)](https://github.com/huggymann/harbour-cloudy/actions/workflows/ci.yml)
 [![Sailfish OS 5.1+](https://img.shields.io/badge/Sailfish%20OS-5.1%2B-1b9ac2)](#install)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -60,8 +75,8 @@ move, copy, delete, select several. Deleted files can be restored. The last know
 without a connection. Swipe sideways between dashboard, files, media, albums and more.
 
 **Dashboard, media, albums**: Cloudy starts with your latest photos and the widgets of your
-Nextcloud's dashboard; photos and videos by month;
-albums to create and fill. Team folders and personal files have their own lists.
+Nextcloud's dashboard; photos and videos by month; albums to create and fill. Team folders and
+personal files have their own lists.
 
 **Transfers**: photos, videos, music, documents or any file. Large files go in parts and continue
 where they stopped. If a name is taken, you choose: replace or keep both. Wi-Fi only if you like.

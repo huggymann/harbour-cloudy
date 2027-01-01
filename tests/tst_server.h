@@ -470,6 +470,22 @@ private slots:
         QTRY_VERIFY(done);
         QVERIFY(made);
     }
+    void musicIsFound()
+    {
+        QFile f(dir.path() + "/10 song.mp3");
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write("ID3") == 3);
+        f.close();
+        transfers->upload(QUrl::fromLocalFile(f.fileName()), folder);
+        QTRY_COMPARE_WITH_TIMEOUT(last(), QString("done"), 30000);
+        FileModel model;
+        model.setProperty("view", "audio");
+        model.refresh();
+        QTRY_VERIFY_WITH_TIMEOUT(!model.busy(), 20000);
+        bool found = false;
+        for (const QVariant &t : model.tracks())
+            found |= t.toMap()["path"].toString() == folder + "/10 song.mp3";
+        QVERIFY(found);
+    }
 };
 
 #endif

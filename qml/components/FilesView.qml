@@ -48,6 +48,7 @@ Item {
         id: files
         view: page.view
         path: page.path
+        limit: page.view === "audio" ? 2000 : 100
         Component.onCompleted: refresh()
     }
 

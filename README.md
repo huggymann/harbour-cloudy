@@ -102,8 +102,8 @@ personal files have their own lists.
 where they stopped; without a network they wait and go on by themselves. If a name is taken, you choose: replace or keep both. Wi-Fi only if you like.
 Downloads are in `Downloads/Cloudy`, for every app to use.
 
-**Viewing**: pictures with swipe and zoom, video and music without downloading, text files with
-editing. Everything else opens in the app that Sailfish has for it.
+**Viewing**: pictures with swipe and zoom, video without downloading, text files with
+editing. Music plays on while you do something else, with a list and the lock screen's buttons. Everything else opens in the app that Sailfish has for it.
 
 **Sharing and teamwork**: public links with password and expiry date, people, groups and e-mail;
 read only or with editing. Comments, earlier versions, file locks, activity and notifications.
@@ -184,7 +184,8 @@ C++ on Qt 5.6 and Silica QML, without other dependencies. Cloudy uses what Sailf
 - **Login** is Nextcloud's own, in the browser; Cloudy gets an app password you can revoke
 - **New files** are noticed by watching the camera's and your chosen folders. Sailfish's media index (Tracker) is
   closed to Store apps
-- **Choosing and sharing files, notifications, staying awake** during a transfer: Sailfish's own
+- **Choosing and sharing files, notifications, staying awake** during a transfer, **buttons for music** on
+  the lock screen: Sailfish's own
   modules, which talk to the system over D-Bus
 - **No background sync**: a plugin for Sailfish's sync (Buteo) can't be in a Store app. For camera uploads
   while Cloudy is closed there is

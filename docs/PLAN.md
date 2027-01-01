@@ -31,7 +31,7 @@ Inventory from the Android source (`FileAction.kt`, `partial_drawer_entries.xml`
 | Upload files, photos, videos | WebDAV, chunked upload v2 | Sailfish pickers; upload queue with progress, retry, conflict choice | 3 |
 | Download, open with, send, export | WebDAV | Download queue; opens in Sailfish apps; Sailfish share sheet | 3 |
 | Keep a folder or file in sync / on device | WebDAV | Downloads stay on the phone; "On this phone" view. Folders are kept in step, from the server only or both ways, while Cloudy is open; see ADR 0008 | 3, 13 |
-| Image, video, audio, text preview; text editing | WebDAV | Image viewer with zoom and swipe, media player, text view and editor | 4 |
+| Image, video, audio, text preview; text editing | WebDAV | Image viewer with zoom and swipe, media player, text view and editor. Music plays on with a list and the lock screen's buttons | 4, 13 |
 | Sharing: link, password, expiry, users, groups, e-mail, permissions | OCS `files_sharing` | Same | 5 |
 | Comments, versions, lock | WebDAV, OCS | Comments and versions on the details page; lock where the server supports it | 5 |
 | Trash bin: restore, delete, empty | WebDAV trashbin | Same | 5 |
@@ -96,7 +96,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 10 | Review: own files on the phone are safe, Sailfish's guidelines and services, speed | Each bug found has a test | done; release 0.4.0 |
 | 11 | Share from other apps to Cloudy | A shared file is on the server | done; release 0.5.0 |
 | 12 | Second review: waiting for the server, text files, logout, lists | Each bug found has a test or was seen fixed on the phone | done; release 1.0.0 |
-| 13 | Own certificates, automatic upload of any folder, synchronised folders | Each was used on the phone against a test server | done |
+| 13 | Own certificates, automatic upload of any folder, synchronised folders, music player | Each was used on the phone against a test server | done |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

@@ -120,6 +120,19 @@ Item {
                 onClicked: pageStack.push(Qt.resolvedUrl("../pages/SyncPage.qml"))
             }
             MenuEntry {
+                icon: "image://theme/icon-m-play"
+                //% "Now playing: %1"
+                text: qsTrId("cloudy-music-now").arg(app.music.title)
+                visible: app.music.track !== null
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/MusicPage.qml"))
+            }
+            MenuEntry {
+                icon: "image://theme/icon-m-music"
+                //% "Music"
+                text: qsTrId("cloudy-menu-music")
+                onClicked: page.show("audio", text)
+            }
+            MenuEntry {
                 icon: "image://theme/icon-m-search"
                 //% "Search"
                 text: qsTrId("cloudy-menu-search")

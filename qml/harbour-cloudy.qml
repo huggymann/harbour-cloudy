@@ -4,6 +4,7 @@ import Sailfish.Silica 1.0
 import Sailfish.Share 1.0
 import Nemo.KeepAlive 1.2
 import Nemo.Notifications 1.0
+import "components"
 
 ApplicationWindow {
     id: app
@@ -11,6 +12,7 @@ ApplicationWindow {
     // The server's colour, made readable on the ambience.
     readonly property color accent: Theme.highlightFromColor(cloud.color, Theme.colorScheme)
     property var notifications: []
+    readonly property alias music: musicPlayer
 
     property double hiddenSince: 0 // when the app went to the background
 
@@ -57,23 +59,37 @@ ApplicationWindow {
             //% "No app can open this file"
             report(qsTrId("cloudy-open-noapp"))
     }
+    function clock(ms) {
+        var s = Math.floor(Math.max(0, ms) / 1000) // -1: not known yet
+        var m = Math.floor(s / 60)
+        s %= 60
+        return m + ":" + (s < 10 ? "0" : "") + s
+    }
     // The page that shows this kind of file, "" if there is none.
     function viewer(entry) {
         if (entry.isDir) return ""
         if (/^image\//.test(entry.mime) && entry.hasPreview) return "ImagePage.qml"
-        if (/^(video|audio)\//.test(entry.mime)) return "MediaPage.qml"
+        if (/^video\//.test(entry.mime)) return "MediaPage.qml"
+        if (/^audio\//.test(entry.mime)) return "MusicPage.qml"
         if ((/^text\/(?!vcard|calendar)/.test(entry.mime) || /\/(json|xml|javascript|x-sh|yaml)$/.test(entry.mime))
                 && entry.size <= 1000000) return "TextPage.qml"
         return ""
     }
     function isMedia(entry) { return !entry.isDir && /^(image|video)\//.test(entry.mime) }
-    // files: the FileModel it came from, if any; the image viewer swipes through its images.
+    // files: the FileModel it came from, if any; the image viewer swipes through its images, and the
+    // music player goes on with its music.
     // album: they are photos of an album (see AlbumPage).
     function view(entry, files, album) {
         var page = viewer(entry)
         if (page === "")
             pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
-        else if (page === "ImagePage.qml" && files) {
+        else if (page === "MusicPage.qml") {
+            var tracks = files && files.tracks ? files.tracks() : []
+            for (var i = 0; i < tracks.length && tracks[i].path !== entry.path;) ++i
+            if (i < tracks.length) music.play(tracks, i)
+            else music.play([entry], 0)
+            pageStack.push(Qt.resolvedUrl("pages/" + page))
+        } else if (page === "ImagePage.qml" && files) {
             var images = files.images()
             pageStack.push(Qt.resolvedUrl("pages/" + page), { images: images, current: images.rowOf(entry.path), album: !!album })
         } else
@@ -179,6 +195,7 @@ ApplicationWindow {
         }
     }
     KeepAlive { enabled: transfers.active }
+    MusicPlayer { id: musicPlayer }
     Timer {
         running: cloud.ready
         interval: 5 * 60 * 1000

@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org).
   subfolders by year or by year and month if you like. Files from before can be uploaded too
 - **Synchronised folders**: keep a folder of the server on the phone, or have changes go both ways. If
   a file was changed on both sides, both versions stay; before deleting anything Cloudy asks
+- **Music** plays on while you use the app, with a list of the folder's or all songs, buttons on the
+  cover and the lock screen; the next song starts by itself
 - A folder can be created where you choose one
 
 ## [1.0.1] - 2027-01-01

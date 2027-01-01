@@ -31,6 +31,7 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - Pickers, Share, Notifications, KeepAlive are Sailfish's modules; no D-Bus calls of our own.
 - Synchronised folders: three-way comparison in `SyncPlan::make`; deletions are always asked about (0008).
 - Certificates: only one whose fingerprint the user accepted, per host and port; never "ignore errors" (0009).
+- Music: `Amber.Mpris`. Its `canControl` must be true from the start, clients read it once.
 - A list goes to a page as a `FileModel`, never copied into a JavaScript array.
 - A pulley menu has at most four entries.
 

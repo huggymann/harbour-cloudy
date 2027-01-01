@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Plays video and audio: the copy on the phone, or a stream through a temporary link from the
+// Plays a video (music: MusicPage): the copy on the phone, or a stream through a temporary link from the
 // server (as the Android app does), so that the password never reaches the media player.
 import QtQuick 2.6
 import QtMultimedia 5.6
@@ -12,18 +12,11 @@ Page {
     property var entry
     property string error
     property bool controls: true
-    readonly property bool video: /^video\//.test(entry.mime)
     readonly property bool playing: player.playbackState === MediaPlayer.PlayingState
 
     allowedOrientations: Orientation.All
 
     property bool downloading
-    function clock(ms) {
-        var s = Math.floor(ms / 1000)
-        var m = Math.floor(s / 60)
-        s %= 60
-        return m + ":" + (s < 10 ? "0" : "") + s
-    }
 
     Connections {
         target: page.downloading ? transfers : null
@@ -31,6 +24,7 @@ Page {
         onFailed: if (remote === page.entry.path) { page.downloading = false; page.error = error }
     }
     Component.onCompleted: {
+        app.music.pause()
         var local = transfers.localFile(entry)
         if (local !== "") {
             player.source = app.fileUrl(local)
@@ -51,23 +45,18 @@ Page {
         })
     }
     Component.onDestruction: player.stop()
-    onStatusChanged: if (status === PageStatus.Deactivating && video) player.pause()
+    onStatusChanged: if (status === PageStatus.Deactivating) player.pause()
 
-    DisplayBlanking { preventBlanking: page.video && page.playing && Qt.application.active }
+    DisplayBlanking { preventBlanking: page.playing && Qt.application.active }
     MediaPlayer {
         id: player
         //% "This file can't be played"
         onError: page.error = qsTrId("cloudy-media-error")
     }
-    Timer { running: page.playing && page.controls && page.video; interval: 3500; onTriggered: page.controls = false }
+    Timer { running: page.playing && page.controls; interval: 3500; onTriggered: page.controls = false }
 
-    Rectangle { anchors.fill: parent; color: "black"; visible: page.video }
-    VideoOutput { anchors.fill: parent; source: player; visible: page.video }
-    Icon {
-        anchors.centerIn: parent
-        visible: !page.video
-        source: "image://theme/icon-l-music"
-    }
+    Rectangle { anchors.fill: parent; color: "black" }
+    VideoOutput { anchors.fill: parent; source: player }
     MouseArea { anchors.fill: parent; onClicked: page.controls = !page.controls }
     PageHeader { title: page.entry.name; visible: page.controls }
     BusyIndicator {
@@ -89,8 +78,8 @@ Page {
             maximumValue: Math.max(1, player.duration)
             enabled: player.seekable
             handleVisible: enabled
-            valueText: page.clock(value)
-            label: page.clock(player.duration)
+            valueText: app.clock(value)
+            label: app.clock(player.duration)
             onReleased: player.seek(value)
             id: slider
         }

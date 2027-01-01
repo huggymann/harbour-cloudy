@@ -807,6 +807,14 @@
         <source>Synchronised folders</source>
         <translation>Synchronisierte Ordner</translation>
     </message>
+    <message id="cloudy-music-now">
+        <source>Now playing: %1</source>
+        <translation>Läuft gerade: %1</translation>
+    </message>
+    <message id="cloudy-menu-music">
+        <source>Music</source>
+        <translation>Musik</translation>
+    </message>
     <message id="cloudy-sync-direction">
         <source>Direction</source>
         <translation>Richtung</translation>
@@ -964,6 +972,10 @@
     <message id="cloudy-files-newfolder">
         <source>New folder</source>
         <translation>Neuer Ordner</translation>
+    </message>
+    <message id="cloudy-music-count">
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
     </message>
     <message id="cloudy-on">
         <source>On</source>

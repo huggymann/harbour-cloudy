@@ -22,7 +22,7 @@ class FileModel : public QAbstractListModel
     Q_OBJECT
     // "files", "favorites", "recent", "search", "trash";
     // "personal": the root without shares and team folders; "team": the team folders;
-    // "media", "image", "video": below `path`; "album": the photos of the album `path`.
+    // "media", "image", "video", "audio": below `path`; "album": the photos of the album `path`.
     Q_PROPERTY(QString view MEMBER m_view NOTIFY sourceChanged)
     Q_PROPERTY(QString path MEMBER m_path NOTIFY sourceChanged)
     Q_PROPERTY(QString query MEMBER m_query NOTIFY sourceChanged)
@@ -58,6 +58,8 @@ public:
     Q_INVOKABLE int rowOf(const QString &path) const; // -1: not in the list
     // The images of this list as they are now, for the viewer; it belongs to the caller (QML).
     Q_INVOKABLE QObject *images() const;
+    // The same for music: the entries as they are now, in the order of this list.
+    Q_INVOKABLE QVariantList tracks() const;
     Q_INVOKABLE void toggleSelected(int row);
     Q_INVOKABLE bool isSelected(int row) const;
     Q_INVOKABLE void selectAll();

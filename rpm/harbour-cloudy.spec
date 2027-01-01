@@ -11,6 +11,7 @@ Requires:   sailfishsecretsdaemon
 Requires:   sailfishsecretsdaemon-secretsplugins-default
 Requires:   qt5-qtdeclarative-import-multimedia
 Requires:   nemo-qml-plugin-notifications-qt5
+Requires:   amber-qml-plugin-mpris
 BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
 BuildRequires:  pkgconfig(sailfishsecrets)
 BuildRequires:  pkgconfig(Qt5Core)

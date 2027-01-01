@@ -58,7 +58,7 @@ QByteArray favoritesBody();
 QByteArray teamBody();   // team folders
 QByteArray albumsBody(); // the list of albums
 QByteArray albumBody();  // the photos of one album
-// kind: "recent", "media", "image", "video", "search" (names containing `text`) or "id" (the file
+// kind: "recent", "media", "image", "video", "audio", "search" (names containing `text`) or "id" (the file
 // with the id `text`). Looks in `folder` and everything below it.
 QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit,
                       const QString &folder = QStringLiteral("/"));

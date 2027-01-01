@@ -282,7 +282,7 @@ QByteArray searchBody(const QString &user, const QString &kind, const QString &t
     if (kind == QLatin1String("media")) {
         where = QStringLiteral("<d:or>") + like("getcontenttype", QStringLiteral("image/%"))
             + like("getcontenttype", QStringLiteral("video/%")) + QStringLiteral("</d:or>");
-    } else if (kind == QLatin1String("image") || kind == QLatin1String("video")) {
+    } else if (kind == QLatin1String("image") || kind == QLatin1String("video") || kind == QLatin1String("audio")) {
         where = like("getcontenttype", kind + QStringLiteral("/%"));
     } else if (kind == QLatin1String("id")) {
         where = QStringLiteral("<d:eq><d:prop><oc:fileid/></d:prop><d:literal>%1</d:literal></d:eq>")

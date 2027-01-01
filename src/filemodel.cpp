@@ -276,9 +276,17 @@ void FileModel::apply()
         entries.append(e);
         present.insert(e.path);
     }
+    QCollator collator;
+    collator.setNumericMode(true);
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
     if (isFolder() || m_view == QLatin1String("favorites") || m_view == QLatin1String("team"))
         sort(entries, settings->sortBy(), settings->sortDescending(), settings->foldersFirst(),
              settings->favoritesFirst() && isFolder());
+    else if (m_view == QLatin1String("audio")) // albums are folders, their songs numbered
+        std::stable_sort(entries.begin(), entries.end(), [&collator](const FileEntry &a, const FileEntry &b) {
+            const int c = collator.compare(Dav::parentPath(a.path), Dav::parentPath(b.path));
+            return c ? c < 0 : collator.compare(a.name, b.name) < 0;
+        });
     else // the views ordered by time
         sort(entries, QStringLiteral("date"), true, false, false);
     beginResetModel();
@@ -340,6 +348,16 @@ QObject *FileModel::images() const
             model->m_entries.append(e);
     }
     return model;
+}
+
+QVariantList FileModel::tracks() const
+{
+    QVariantList list;
+    for (const FileEntry &e : m_entries) {
+        if (!e.isDir && e.mime.startsWith(QLatin1String("audio/")))
+            list.append(e.toMap());
+    }
+    return list;
 }
 
 void FileModel::toggleSelected(int row)

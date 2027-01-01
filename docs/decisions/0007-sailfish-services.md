@@ -18,10 +18,9 @@ Store allows it. What is allowed is in the validator, not in old forum posts:
 | Sending files to other apps | `Sailfish.Share`, `Qt.openUrlExternally` | |
 | Notifications | `Nemo.Notifications` | |
 | Staying awake during a transfer | `Nemo.KeepAlive` | |
+| Lock screen and headset buttons for music | `Amber.Mpris` | The older `org.nemomobile.mpris`: replaced by it |
 | Wi-Fi or mobile data | Qt's network configuration | `Nemo.Connectivity` and ConnMan: not allowed |
 | Settings | `QSettings` in the app's own directory | `Nemo.Configuration`: nothing gained |
 | App lock | An own PIN, stored as a salted hash | The phone's lock code: the `PinQuery` permission is not allowed |
 
 **D-Bus.** Cloudy makes no calls of its own; the modules above use it for us.
-
-**Candidate.** Media keys with `Amber.Mpris`, which the validator allows.

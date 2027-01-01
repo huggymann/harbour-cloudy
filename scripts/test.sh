@@ -23,7 +23,9 @@ docker run --rm -i -e SFOS="$SFOS" $CACHE ${DOCKER_NETWORK:+--network "$DOCKER_N
     sb2 -t $T make -j2 >/dev/null 2>build.log || { cat build.log; exit 1; }
     export QT_QPA_PLATFORM=offscreen
     if [ -n "${CLOUDY_TEST_SERVER:-}" ]; then
-        sb2 -t $T ./tst_cloudy server > server.log 2>&1 & server=$!
+        # With a home of its own: both would use the same database and settings.
+        H=$(mktemp -d) && mkdir $H/Downloads
+        sb2 -t $T env HOME=$H ./tst_cloudy server > server.log 2>&1 & server=$!
     fi
     sb2 -t $T ./tst_cloudy
     if [ -n "${server:-}" ]; then

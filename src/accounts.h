@@ -5,6 +5,7 @@
 
 #include <functional>
 
+#include <QMap>
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -41,7 +42,8 @@ public:
     Q_INVOKABLE void loginWithPassword(const QString &address, const QString &user, const QString &password);
     Q_INVOKABLE void cancelLogin();
     Q_INVOKABLE void use(const QString &id);
-    // Revokes the app password on the server as well, if it can be reached.
+    // Revokes the app password on the server as well, if it can be reached, and deletes the cached
+    // lists and previews. Downloaded files stay.
     Q_INVOKABLE void remove(const QString &id);
 
 signals:
@@ -58,11 +60,13 @@ private:
     void setLogin(const QString &state, const QString &error = QString());
     void setState(const QString &state);
     void store();
+    void revoke(const QString &server, const QString &login, const QString &password);
 
     Client *m_client;
     Settings *m_settings;
     SecretStore *m_secrets;
     QVariantList m_list;
+    QMap<QString, QString> m_removed; // id → server, until the app password is revoked
     QString m_current;
     QString m_state = QStringLiteral("starting");
     QString m_loginState, m_loginError;

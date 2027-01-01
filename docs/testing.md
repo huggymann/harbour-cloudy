@@ -6,6 +6,11 @@
 encoding, sorting, the rule that a server can't write outside Cloudy's folder, chunk sizes, the
 PIN, and which photos are new.
 
+It also runs `tests/tst_offline.h`: transfers, lists and accounts against a small fake server
+(`tests/fake_server.h`), for what a real one does only by accident. Downloads that break off, files
+edited on the phone, a revoked password, a file changed during its upload, logging out. A bug found
+in real use should get its test there.
+
 `scripts/test-server.sh` also starts a Nextcloud in Docker and checks transfers against it by
 checksum: small, empty and large files, an interrupted chunked upload, name conflicts that must
 keep the server's file, replacing, and a continued download.
@@ -29,6 +34,7 @@ CLOUDY_PAGE='DetailsPage.qml {"stat":"/Readme.md"}' sailjail -p harbour-cloudy.d
 
 ## Before a release, by hand
 
+- [ ] Download a text file, edit it in another app, open it again from Cloudy: the edit is there
 - [ ] Log in through the browser, with two-factor login if there is one; log out
 - [ ] New folder, rename, move, copy, delete, restore from the bin; several files at once
 - [ ] Upload with each picker; choose "Replace" and "Keep both" in Transfers

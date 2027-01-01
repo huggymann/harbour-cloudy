@@ -42,7 +42,17 @@ const char Namespaces[] =
 
 QDateTime httpDate(const QString &text)
 {
-    QDateTime t = QLocale::c().toDateTime(text.trimmed(), QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'"));
+    // "Thu, 24 Dec 2026 10:10:00 GMT". By hand: QLocale takes half a second for 5000 files.
+    const QString s = text.trimmed();
+    static const QString months = QStringLiteral("JanFebMarAprMayJunJulAugSepOctNovDec");
+    if (s.size() == 29 && s.endsWith(QLatin1String(" GMT"))) {
+        const int month = months.indexOf(s.midRef(8, 3));
+        const QDateTime t(QDate(s.midRef(12, 4).toInt(), month % 3 ? 0 : month / 3 + 1, s.midRef(5, 2).toInt()),
+                          QTime(s.midRef(17, 2).toInt(), s.midRef(20, 2).toInt(), s.midRef(23, 2).toInt()), Qt::UTC);
+        if (t.isValid())
+            return t;
+    }
+    QDateTime t = QLocale::c().toDateTime(s, QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'"));
     t.setTimeSpec(Qt::UTC);
     return t;
 }

@@ -324,6 +324,10 @@
         <source>No app can open this file</source>
         <translation type="unfinished" />
     </message>
+    <message id="cloudy-transfer-kept">
+        <source>Your own %1 was kept. The version from the server is %2</source>
+        <translation type="unfinished" />
+    </message>
     <message id="cloudy-transfer-conflict">
         <source>%1 already exists on the server. See Transfers</source>
         <translation type="unfinished" />

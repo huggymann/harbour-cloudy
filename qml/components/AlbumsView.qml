@@ -32,7 +32,8 @@ Item {
     }
 
     Component.onCompleted: load()
-    Connections { target: cloud; onFolderChanged: if (path.indexOf("/albums") === 0) page.load() }
+    Connections { target: cloud; onFolderChanged: if (path.indexOf("/albums") === 0) later.start() }
+    Timer { id: later; interval: 300; onTriggered: page.load() } // once for many photos
 
     SilicaListView {
         anchors.fill: parent

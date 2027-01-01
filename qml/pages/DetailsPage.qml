@@ -95,8 +95,11 @@ Page {
                       : qsTrId("cloudy-details-download")
                 onClicked: {
                     if (page.local !== "") {
-                        transfers.removeLocal(page.entry.path)
-                        page.local = ""
+                        var path = page.entry.path
+                        Remorse.popupAction(page, qsTrId("cloudy-files-deleting"), function() {
+                            transfers.removeLocal(path)
+                            page.local = ""
+                        })
                     } else {
                         transfers.download(page.entry)
                     }

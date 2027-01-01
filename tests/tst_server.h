@@ -172,7 +172,7 @@ private slots:
         QFile f(local);
         QVERIFY(f.open(QIODevice::ReadWrite) && f.resize(1000000) && f.seek(0) && f.write("KEPT") == 4);
         f.close();
-        QVERIFY(QFile::rename(local, local + ".part"));
+        QVERIFY(QFile::rename(local, Transfers::partPath(local, e.value("etag").toString())));
         transfers->download(e);
         QTRY_COMPARE_WITH_TIMEOUT(last(), QString("done"), 60000);
         QVERIFY(hash(local) != whole);

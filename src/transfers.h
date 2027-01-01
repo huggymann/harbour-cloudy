@@ -4,6 +4,8 @@
 //  - Large uploads go in chunks (Nextcloud's chunked upload v2) and continue where they stopped.
 //  - Downloads go into a .part file, continued with a Range request while the file on the server
 //    is still the same (ETag).
+//  - A file on the phone is replaced only if it is still exactly as Cloudy saved it. One that was
+//    edited, or that isn't Cloudy's, stays; the server's version goes beside it under a new name.
 //  - Nothing on the server is replaced unless the user said so: an upload whose name is taken
 //    waits in the state "conflict".
 #ifndef CLOUDY_TRANSFERS_H
@@ -16,6 +18,8 @@
 #include <QSqlDatabase>
 #include <QTimer>
 #include <QUrl>
+
+#include "davparser.h"
 
 class Client;
 class Network;
@@ -72,7 +76,8 @@ public:
     Q_INVOKABLE void resolve(int row, const QString &choice);
     Q_INVOKABLE void clearFinished();
 
-    // The copy on the phone, "" if there is none or it is older than the server's.
+    // The copy on the phone, "" if there is none or the server has another version by now. It may
+    // have been edited since.
     Q_INVOKABLE QString localFile(const QVariantMap &entry) const;
     Q_INVOKABLE void removeLocal(const QString &remote);
     Q_INVOKABLE QVariantList localFiles() const;
@@ -81,6 +86,9 @@ public:
     static QString localPath(const QString &base, const QString &remote);
     static QString numbered(const QString &path, int n); // "/a/b.txt", 2 → "/a/b (2).txt"
     static qint64 chunkSize(qint64 fileSize); // 0: in one piece
+    // Where a download is collected: a name of its own for each version, so that parts of two
+    // versions never end up in one file.
+    static QString partPath(const QString &local, const QString &etag);
 
 signals:
     void changed();
@@ -89,12 +97,18 @@ signals:
     void uploaded(const QString &remote);
     void conflict(const QString &remote);
     void failed(const QString &remote, const QString &error);
+    // The file at `local` was edited or isn't Cloudy's; the download was saved as `saved`.
+    void keptLocal(const QString &local, const QString &saved);
 
 private:
     void load();
     void add(Transfer t);
     void save(const Transfer &t);
     void forget(int id);
+    void beginWrite(); // before changing the database
+    void commit();
+    bool unchanged(const QString &local) const; // still as Cloudy saved it
+    QString freePath(const Transfer &t) const;  // where the finished download goes
     Transfer *find(int id);
     int rowOf(int id) const;
     void touch(int id); // the row changed
@@ -105,10 +119,13 @@ private:
 
     void startDownload(Transfer *t);
     void startUpload(Transfer *t);
+    // Asks for the entry at the upload's destination; null if there is none.
+    void lookUp(int id, std::function<void(const FileEntry *)> done);
     void putWhole(int id);
     void listChunks(int id);
     void putChunk(int id);
     void joinChunks(int id);
+    void moveChunks(int id);
     QNetworkReply *watch(int id, QNetworkReply *reply, std::function<void(QNetworkReply *)> done, int timeout = 60000);
     QString base() const;
     QString chunkRoot(const Transfer &t) const;
@@ -117,6 +134,7 @@ private:
     Settings *m_settings;
     Network *m_network;
     QSqlDatabase m_db;
+    bool m_writing = false; // a transaction is open
     QList<Transfer> m_items;
     int m_current = 0;
     int m_attempts = 0; // of the current one after network errors

@@ -7,6 +7,7 @@
 #include "filemodel.h"
 #include "settings.h"
 #include "transfers.h"
+#include "tst_offline.h"
 #include "tst_server.h"
 
 class TestCloudy : public QObject
@@ -59,6 +60,19 @@ private slots:
         QVERIFY(!ok);
         Dav::parse("<html>login</html>", "/x", &ok);
         QVERIFY(!ok);
+    }
+    void dates()
+    {
+        const auto read = [](const QByteArray &date) {
+            QByteArray xml = "<d:multistatus xmlns:d=\"DAV:\">" + FakeServer::entry("/a", "1", 1) + "</d:multistatus>";
+            xml.replace("Thu, 24 Dec 2026 10:10:00 GMT", date);
+            return Dav::parse(xml, "/remote.php/dav/files/u").value(0).modified;
+        };
+        QCOMPARE(read("Sun, 01 Feb 2026 23:59:08 GMT"), QDateTime(QDate(2026, 2, 1), QTime(23, 59, 8), Qt::UTC));
+        QCOMPARE(read("Thu, 01 Jan 1970 00:00:00 GMT"), QDateTime(QDate(1970, 1, 1), QTime(0, 0), Qt::UTC));
+        QVERIFY(!read("Sun, 31 Feb 2026 23:59:08 GMT").isValid());
+        QVERIFY(!read("Sun, 01 anF 2026 23:59:08 GMT").isValid());
+        QVERIFY(!read("").isValid());
     }
     void paths()
     {
@@ -182,6 +196,8 @@ int main(int argc, char **argv)
         return QTest::qExec(&server);
     }
     TestCloudy unit;
-    return QTest::qExec(&unit, argc, argv);
+    const int failed = QTest::qExec(&unit, argc, argv);
+    TestOffline offline;
+    return failed + QTest::qExec(&offline, argc, argv);
 }
 #include "tst_cloudy.moc"

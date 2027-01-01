@@ -140,6 +140,9 @@ ApplicationWindow {
     Connections {
         target: transfers
         onFailed: app.report(error)
+        //% "Your own %1 was kept. The version from the server is %2"
+        onKeptLocal: app.report(qsTrId("cloudy-transfer-kept").arg(local.substring(local.lastIndexOf("/") + 1))
+                                                              .arg(saved.substring(saved.lastIndexOf("/") + 1)))
         //% "%1 already exists on the server. See Transfers"
         onConflict: app.report(qsTrId("cloudy-transfer-conflict").arg(remote.substring(remote.lastIndexOf("/") + 1)))
     }

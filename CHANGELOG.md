@@ -3,6 +3,20 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+- Fixed: a downloaded file that you edited on the phone could be replaced by the server's version.
+  Yours now stays, and the server's is saved beside it under a new name. The same goes for files in
+  Downloads/Cloudy that are not from Cloudy
+- Fixed: a download that breaks off goes on by itself
+- Fixed: parts of two versions of a file could end up in one download
+- Transfers wait for the next login when the server refuses the password, instead of trying each file
+- Logging out revokes the app password of every account, not only the current one, and deletes the
+  cached lists and previews
+- Replacing a large file checks again, after the upload, that nobody changed it meanwhile
+- Faster: many files at once are queued in one step, long lists are read more quickly, and many
+  changes lead to one refresh
+
 ## [0.3.2] - 2026-12-24
 
 - Login: Sailfish's browser shows an empty login page for some newer Nextcloud versions. While

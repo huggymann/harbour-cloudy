@@ -69,7 +69,7 @@ QFileInfoList AutoUpload::newFiles(const QStringList &dirs, qint64 since, qint64
 
 void AutoUpload::scan()
 {
-    if (m_busy || !enabled())
+    if (m_busy || !enabled() || m_client->rejected())
         return;
     const QStringList dirs{
         QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + QStringLiteral("/Camera"),

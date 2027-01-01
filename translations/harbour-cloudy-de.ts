@@ -324,6 +324,10 @@
         <source>No app can open this file</source>
         <translation>Keine App kann diese Datei öffnen</translation>
     </message>
+    <message id="cloudy-transfer-kept">
+        <source>Your own %1 was kept. The version from the server is %2</source>
+        <translation>Deine eigene Datei %1 wurde behalten. Die Version vom Server heißt %2</translation>
+    </message>
     <message id="cloudy-transfer-conflict">
         <source>%1 already exists on the server. See Transfers</source>
         <translation>%1 gibt es auf dem Server schon. Siehe Übertragungen</translation>

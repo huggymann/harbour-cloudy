@@ -8,6 +8,7 @@
 #include <QNetworkReply>
 
 #include "client.h"
+#include "filemodel.h"
 #include "http.h"
 #include "secretstore.h"
 #include "settings.h"
@@ -45,6 +46,17 @@ QVariantMap find(const QVariantList &list, const QString &id)
     return QVariantMap();
 }
 
+QNetworkRequest authorized(const QString &url, const QString &login, const QString &password)
+{
+    QNetworkRequest r{QUrl(url)};
+    r.setRawHeader("User-Agent", Http::userAgent().toUtf8());
+    r.setRawHeader("OCS-APIRequest", "true");
+    r.setRawHeader("Authorization", "Basic " + (login + QLatin1Char(':') + password).toUtf8().toBase64());
+    r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    return r;
+}
+
 } // namespace
 
 Accounts::Accounts(Client *client, Settings *settings, QObject *parent)
@@ -64,11 +76,19 @@ Accounts::Accounts(Client *client, Settings *settings, QObject *parent)
     connect(&m_pollTimer, &QTimer::timeout, this, &Accounts::poll);
 
     connect(m_secrets, &SecretStore::loaded, this, [this](const QString &id, const QByteArray &data, const QString &) {
+        const QJsonObject secret = QJsonDocument::fromJson(data).object();
+        const QString password = secret.value(QStringLiteral("password")).toString();
+        if (m_removed.contains(id)) {
+            const QString server = m_removed.take(id);
+            if (find(m_list, id).isEmpty() && m_pending.value(QStringLiteral("id")) != id) { // not logged in again
+                m_secrets->clear(id);
+                revoke(server, secret.value(QStringLiteral("login")).toString(), password);
+            }
+            return;
+        }
         if (id != m_current)
             return;
         const QVariantMap account = find(m_list, id);
-        const QJsonObject secret = QJsonDocument::fromJson(data).object();
-        const QString password = secret.value(QStringLiteral("password")).toString();
         m_client->setAccount(id, account.value(QStringLiteral("server")).toString(),
                              account.value(QStringLiteral("user")).toString(),
                              secret.value(QStringLiteral("login")).toString(), password);
@@ -259,13 +279,8 @@ void Accounts::verify(const QString &server, const QString &login, const QString
     setLogin(QStringLiteral("saving"));
     const int attempt = m_attempt;
     // The login name may be an e-mail address; files are below the user id.
-    QNetworkRequest r(QUrl(server + QStringLiteral("/ocs/v2.php/cloud/user?format=json")));
-    r.setRawHeader("User-Agent", Http::userAgent().toUtf8());
-    r.setRawHeader("OCS-APIRequest", "true");
-    r.setRawHeader("Authorization", "Basic " + (login + QLatin1Char(':') + password).toUtf8().toBase64());
-    r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
-    r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
-    QNetworkReply *reply = Http::manager()->get(r);
+    QNetworkReply *reply = Http::manager()->get(
+        authorized(server + QStringLiteral("/ocs/v2.php/cloud/user?format=json"), login, password));
     Http::setTimeout(reply, 20000);
     connect(reply, &QNetworkReply::finished, this, [this, reply, attempt, server, login, password]() {
         reply->deleteLater();
@@ -312,15 +327,23 @@ void Accounts::use(const QString &id)
     m_secrets->load(id);
 }
 
+void Accounts::revoke(const QString &server, const QString &login, const QString &password)
+{
+    if (password.isEmpty())
+        return;
+    // Not through Client: the account is gone there, or never was the current one.
+    QNetworkReply *reply = Http::manager()->deleteResource(
+        authorized(server + QStringLiteral("/ocs/v2.php/core/apppassword"), login, password));
+    Http::setTimeout(reply, 20000);
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+}
+
 void Accounts::remove(const QString &id)
 {
-    if (id == m_current && m_client->ready()) {
-        // Not through Client::send: its answer would come after the account is gone.
-        QNetworkReply *reply = Http::manager()->deleteResource(
-            m_client->request(QUrl(m_client->server() + QStringLiteral("/ocs/v2.php/core/apppassword"))));
-        connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
-    }
-    m_secrets->clear(id);
+    const QVariantMap account = find(m_list, id);
+    if (account.isEmpty())
+        return;
+    m_removed.insert(id, account.value(QStringLiteral("server")).toString());
     for (int i = m_list.size() - 1; i >= 0; --i) {
         if (m_list.at(i).toMap().value(QStringLiteral("id")) == id)
             m_list.removeAt(i);
@@ -334,4 +357,7 @@ void Accounts::remove(const QString &id)
     } else {
         store();
     }
+    FileModel::clearCache(id);
+    ImageNetworkFactory::clearCache();
+    m_secrets->load(id); // then the password is revoked and deleted
 }

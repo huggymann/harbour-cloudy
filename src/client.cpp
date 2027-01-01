@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include <QBuffer>
+#include <QDirIterator>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -63,14 +64,18 @@ void callBack(QJSValue callback, const QString &error, const QVariant &data)
         qWarning("cloudy: callback: %s", qPrintable(result.toString()));
 }
 
+QString previewDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/previews");
+}
+
 } // namespace
 
 QNetworkAccessManager *ImageNetworkFactory::create(QObject *parent)
 {
     auto *nam = new ImageNetwork(parent);
     auto *cache = new QNetworkDiskCache(nam);
-    cache->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
-                             + QStringLiteral("/previews"));
+    cache->setCacheDirectory(previewDir());
     cache->setMaximumCacheSize(200 * 1024 * 1024);
     nam->setCache(cache);
     return nam;
@@ -81,6 +86,14 @@ void ImageNetworkFactory::setCredentials(const QString &server, const QByteArray
     QMutexLocker lock(&imageMutex);
     imageServer = server.isEmpty() ? QByteArray() : QUrl(server + QLatin1Char('/')).toEncoded();
     imageAuthorization = authorization;
+}
+
+void ImageNetworkFactory::clearCache()
+{
+    // Only the files: a QNetworkDiskCache in use expects its folders to stay.
+    QDirIterator it(previewDir(), QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext())
+        QFile::remove(it.next());
 }
 
 Client::Client(QObject *parent)
@@ -103,6 +116,7 @@ void Client::setAccount(const QString &id, const QString &server, const QString 
     m_apps.clear();
     m_quotaUsed = m_quotaTotal = 0;
     ImageNetworkFactory::setCredentials(server, m_password);
+    m_rejected = false;
     emit accountChanged();
     emit infoChanged();
     if (ready())
@@ -149,11 +163,17 @@ QNetworkReply *Client::send(const QByteArray &verb, const QNetworkRequest &reque
         if (account != m_accountId)
             return;
         if (status(reply) == 401)
-            emit unauthorized();
+            reject();
         if (guard)
             done(reply);
     });
     return reply;
+}
+
+void Client::reject()
+{
+    m_rejected = true;
+    emit unauthorized();
 }
 
 int Client::status(QNetworkReply *reply)
@@ -171,7 +191,8 @@ QString Client::errorText(QNetworkReply *reply)
 {
     if (ok(reply))
         return QString();
-    switch (status(reply)) {
+    const int code = status(reply);
+    switch (code >= 200 && code < 300 ? 0 : code) { // a good answer that broke off: no connection
     case 0:
         break;
     case 401:
@@ -201,7 +222,7 @@ QString Client::errorText(QNetworkReply *reply)
         return qtTrId("cloudy-err-quota");
     default:
         //% "The server answered with error %1"
-        return qtTrId("cloudy-err-status").arg(status(reply));
+        return qtTrId("cloudy-err-status").arg(code);
     }
     if (reply->error() == QNetworkReply::SslHandshakeFailedError) {
         //% "The server's certificate is not trusted"

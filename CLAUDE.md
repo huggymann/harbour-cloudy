@@ -13,6 +13,7 @@ from scratch with Silica. Plan and feature map: `docs/PLAN.md`; decisions: `docs
   `scripts/check-translations.py` must pass.
 - Never replace or delete a user's file without being told to: uploads check the name first and
   send `If-None-Match`/`If-Match`; MOVE and COPY send `Overwrite: F`.
+  On the phone: only a file that is unchanged since Cloudy saved it is replaced (`Transfers::freePath`).
 - Credentials go only to the account's own server. Redirects are not followed with them.
 - No phone address, password or token in the repository or a package.
 - On a phone, stop the running copy before starting another.

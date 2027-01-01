@@ -38,6 +38,10 @@ public:
 
     QString accountId() const { return m_accountId; }
     bool ready() const { return !m_password.isEmpty(); }
+    // The server refused the login: nothing should be sent unasked until there is a new one, or
+    // the server slows down or blocks the phone.
+    bool rejected() const { return m_rejected; }
+    void reject();
     QString server() const { return m_server; }
     QString user() const { return m_user; }
     QVariantMap capabilities() const { return m_capabilities; }
@@ -121,6 +125,7 @@ private:
 
     QString m_accountId, m_server, m_user, m_displayName, m_color;
     QByteArray m_password; // the Authorization header
+    bool m_rejected = false;
     QVariantMap m_capabilities;
     QStringList m_apps;
     double m_quotaUsed = 0;
@@ -133,6 +138,7 @@ class ImageNetworkFactory : public QQmlNetworkAccessManagerFactory
 public:
     QNetworkAccessManager *create(QObject *parent) override;
     static void setCredentials(const QString &server, const QByteArray &authorization);
+    static void clearCache(); // of all accounts: they share it
 };
 
 #endif

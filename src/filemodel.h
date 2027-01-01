@@ -6,7 +6,9 @@
 
 #include <QAbstractListModel>
 #include <QPointer>
+#include <QElapsedTimer>
 #include <QSet>
+#include <QTimer>
 #include <QVariantList>
 
 #include "davparser.h"
@@ -37,6 +39,7 @@ public:
 
     explicit FileModel(QObject *parent = nullptr);
     static void setShared(Client *client, Settings *settings);
+    static void clearCache(const QString &accountId); // its lists from the cache directory
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -73,6 +76,7 @@ signals:
 
 private:
     void accept(const QByteArray &xml, bool fromCache);
+    void refreshSoon(); // something changed on the server
     void apply(); // filter and sort m_all into m_entries
     QString cacheFile() const;
     QString root() const;
@@ -88,6 +92,8 @@ private:
     FileEntry m_folder; // the listed folder itself
     QSet<QString> m_selected;
     QPointer<QNetworkReply> m_reply;
+    QTimer m_later;
+    QElapsedTimer m_sinceRefresh;
     QByteArray m_shown; // the answer on display; an identical one changes nothing
     bool m_loaded = false;
     QString m_error;

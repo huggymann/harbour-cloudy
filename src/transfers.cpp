@@ -3,6 +3,7 @@
 
 #include <utime.h>
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -11,11 +12,11 @@
 #include <QNetworkReply>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QSqlRecord>
 #include <QStandardPaths>
 #include <QUuid>
 
 #include "client.h"
-#include "davparser.h"
 #include "http.h"
 #include "network.h"
 #include "settings.h"
@@ -83,7 +84,9 @@ Transfers::Transfers(Client *client, Settings *settings, Network *network, QObje
                           "upload INTEGER, local TEXT, remote TEXT, size INTEGER, state TEXT, error TEXT, "
                           "etag TEXT, fileid TEXT, chunks TEXT, replace INTEGER)"));
     q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS files (account TEXT, remote TEXT, local TEXT, etag TEXT, "
-                          "size INTEGER, PRIMARY KEY (account, remote))"));
+                          "size INTEGER, mtime INTEGER DEFAULT 0, PRIMARY KEY (account, remote))"));
+    if (!m_db.record(QStringLiteral("files")).contains(QStringLiteral("mtime"))) // before 0.3.3
+        q.exec(QStringLiteral("ALTER TABLE files ADD COLUMN mtime INTEGER DEFAULT 0"));
 
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &Transfers::next);
@@ -106,6 +109,7 @@ Transfers::~Transfers()
 {
     if (m_reply)
         m_reply->disconnect(this);
+    commit();
 }
 
 int Transfers::rowCount(const QModelIndex &parent) const
@@ -172,6 +176,7 @@ double Transfers::progress() const
 void Transfers::load()
 {
     stop();
+    m_attempts = 0;
     beginResetModel();
     m_items.clear();
     QSqlQuery q(m_db);
@@ -209,6 +214,7 @@ void Transfers::add(Transfer t)
             return;
     }
     t.state = QStringLiteral("waiting");
+    beginWrite();
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("INSERT INTO transfers (account, upload, local, remote, size, state, error, etag, "
                              "fileid, chunks, replace) VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, '', 0)"));
@@ -226,12 +232,30 @@ void Transfers::add(Transfer t)
     next();
 }
 
+// Everything changed until the event loop runs again is written in one go: each transaction waits
+// for the storage, which takes seconds for a few hundred files one by one.
+void Transfers::beginWrite()
+{
+    if (m_writing)
+        return;
+    m_writing = m_db.transaction();
+    QTimer::singleShot(0, this, &Transfers::commit);
+}
+
+void Transfers::commit()
+{
+    if (m_writing && !m_db.commit())
+        qWarning("cloudy: database: %s", qPrintable(m_db.lastError().text()));
+    m_writing = false;
+}
+
 void Transfers::save(const Transfer &t)
 {
+    beginWrite();
     QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("UPDATE transfers SET remote = ?, size = ?, state = ?, error = ?, etag = ?, chunks = ?, "
+    q.prepare(QStringLiteral("UPDATE transfers SET local = ?, remote = ?, size = ?, state = ?, error = ?, etag = ?, chunks = ?, "
                              "replace = ? WHERE id = ?"));
-    for (const QVariant &v : {QVariant(t.remote), QVariant(t.size), QVariant(t.state), QVariant(t.error),
+    for (const QVariant &v : {QVariant(t.local), QVariant(t.remote), QVariant(t.size), QVariant(t.state), QVariant(t.error),
                               QVariant(t.etag), QVariant(t.chunks), QVariant(t.replace), QVariant(t.id)})
         q.addBindValue(v);
     run(q);
@@ -242,6 +266,7 @@ void Transfers::forget(int id)
     const int row = rowOf(id);
     if (row < 0)
         return;
+    beginWrite();
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("DELETE FROM transfers WHERE id = ?"));
     q.addBindValue(id);
@@ -334,8 +359,9 @@ void Transfers::cancel(int row)
     const Transfer t = m_items.at(row);
     if (t.id == m_current)
         stop();
+    m_attempts = 0;
     if (!t.upload && t.state != QLatin1String("done"))
-        QFile::remove(t.local + QStringLiteral(".part"));
+        QFile::remove(partPath(t.local, t.etag));
     if (!t.chunks.isEmpty() && t.state != QLatin1String("done"))
         m_client->send("DELETE", m_client->request(m_client->davUrl(chunkRoot(t))), QByteArray(), this,
                        [](QNetworkReply *) {});
@@ -362,10 +388,11 @@ void Transfers::resolve(int row, const QString &choice)
         return;
     Transfer &t = m_items[row];
     if (choice == QLatin1String("replace"))
-        t.replace = true;
+        t.replace = true; // the version that is there now
     else
         // The time makes it free in practice; if not, it is a conflict again.
         t.remote = numbered(t.remote, QDateTime::currentDateTime().toString(QStringLiteral("hhmmss")).toInt());
+    t.etag.clear();
     t.state = QStringLiteral("waiting");
     t.error.clear();
     save(t);
@@ -402,17 +429,49 @@ QString Transfers::localPath(const QString &base, const QString &remote)
     return parts.isEmpty() ? QString() : base + QLatin1Char('/') + parts.join(QLatin1Char('/'));
 }
 
+QString Transfers::partPath(const QString &local, const QString &etag)
+{
+    const QByteArray key = (local + QLatin1Char('\n') + etag).toUtf8();
+    return QFileInfo(local).path() + QStringLiteral("/.cloudy-")
+        + QString::fromLatin1(QCryptographicHash::hash(key, QCryptographicHash::Sha1).toHex()) + QStringLiteral(".part");
+}
+
+bool Transfers::unchanged(const QString &local) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT size, mtime FROM files WHERE account = ? AND local = ?"));
+    q.addBindValue(m_client->accountId());
+    q.addBindValue(local);
+    const QFileInfo info(local);
+    return run(q) && q.next() && info.isFile() && info.size() == q.value(0).toLongLong()
+        && mtime(local).toLongLong() == q.value(1).toLongLong();
+}
+
+QString Transfers::freePath(const Transfer &t) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT local FROM files WHERE account = ? AND remote = ?"));
+    q.addBindValue(m_client->accountId());
+    q.addBindValue(t.remote);
+    if (run(q) && q.next() && unchanged(q.value(0).toString()))
+        return q.value(0).toString(); // the older version
+    QString path = t.local;
+    for (int n = 2; QFileInfo::exists(path) || QFileInfo(path).isSymLink(); ++n)
+        path = numbered(t.local, n);
+    return path;
+}
+
 QString Transfers::localFile(const QVariantMap &entry) const
 {
     QSqlQuery q(m_db);
-    q.prepare(QStringLiteral("SELECT local, size FROM files WHERE account = ? AND remote = ? AND etag = ?"));
+    q.prepare(QStringLiteral("SELECT local FROM files WHERE account = ? AND remote = ? AND etag = ?"));
     q.addBindValue(m_client->accountId());
     q.addBindValue(entry.value(QStringLiteral("path")));
     q.addBindValue(entry.value(QStringLiteral("etag")));
     if (!run(q) || !q.next())
         return QString();
     const QFileInfo info(q.value(0).toString());
-    return info.isFile() && info.size() == q.value(1).toLongLong() ? info.filePath() : QString();
+    return info.isFile() ? info.filePath() : QString();
 }
 
 QVariantList Transfers::localFiles() const
@@ -440,6 +499,7 @@ void Transfers::removeLocal(const QString &remote)
     q.addBindValue(remote);
     if (run(q) && q.next())
         QFile::remove(q.value(0).toString());
+    beginWrite();
     q.prepare(QStringLiteral("DELETE FROM files WHERE account = ? AND remote = ?"));
     q.addBindValue(m_client->accountId());
     q.addBindValue(remote);
@@ -451,7 +511,7 @@ void Transfers::removeLocal(const QString &remote)
 
 void Transfers::next()
 {
-    if (m_current || !m_client->ready() || paused() || m_retry.isActive())
+    if (m_current || !m_client->ready() || m_client->rejected() || paused() || m_retry.isActive())
         return;
     for (Transfer &t : m_items) {
         if (t.state != QLatin1String("waiting"))
@@ -516,8 +576,14 @@ void Transfers::finish(int id, const QString &state, const QString &error)
 void Transfers::failReply(int id, QNetworkReply *reply)
 {
     const int code = Client::status(reply);
-    // The network went away or the server is busy: wait and go on where it stopped.
-    if ((code == 0 || code == 423 || code == 429 || code == 502 || code == 503 || code == 504) && m_attempts < 5) {
+    if (code == 401) { // everything else would fail as well; goes on after the next login
+        stop();
+        m_client->reject();
+        return;
+    }
+    // The network went away, perhaps in the middle of a good answer, or the server is busy: wait
+    // and go on where it stopped.
+    if ((code == 0 || (code >= 200 && code < 300) || code == 423 || code == 429 || code == 502 || code == 503 || code == 504) && m_attempts < 5) {
         const int attempt = ++m_attempts;
         stop();
         m_retry.start(2000 << attempt);
@@ -544,7 +610,7 @@ void Transfers::startDownload(Transfer *t)
 {
     const int id = t->id;
     QDir().mkpath(QFileInfo(t->local).path());
-    auto *file = new QFile(t->local + QStringLiteral(".part"));
+    auto *file = new QFile(partPath(t->local, t->etag));
     const qint64 have = file->size() < t->size ? file->size() : 0;
     if (!file->open(have ? QIODevice::Append : QIODevice::WriteOnly)) {
         delete file;
@@ -585,44 +651,55 @@ void Transfers::startDownload(Transfer *t)
             reply->abort();
         }
     });
-    watch(id, reply, [this, id, file, write](QNetworkReply *reply) {
+    watch(id, reply, [this, id, file, write, have](QNetworkReply *reply) {
         Transfer *t = find(id);
         const int code = Client::status(reply);
         if (code == 412 || code == 416) {
-            file->resize(0);
+            file->remove();
             //% "The file was changed on the server. Refresh the folder and try again"
             finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-changed"));
             return;
         }
         if (!Client::ok(reply)) {
+            write();
             file->flush();
+            if (code == 206 && t->done > have) // it does get on
+                m_attempts = 0;
             failReply(id, reply);
             return;
         }
         if (!write() || !file->flush() || file->size() != t->size) {
-            file->resize(0);
+            file->remove();
             finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-write"));
             return;
         }
         file->close();
-        QFile::remove(t->local);
-        if (!file->rename(t->local)) {
+        const QString wanted = t->local;
+        const QString target = freePath(*t);
+        if (QFileInfo::exists(target))
+            QFile::remove(target); // the older version, unchanged
+        if (!file->rename(target)) { // never replaces anything
             finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-write"));
             return;
         }
+        t->local = target;
         const QDateTime modified = reply->header(QNetworkRequest::LastModifiedHeader).toDateTime();
         if (modified.isValid()) {
             struct utimbuf times;
             times.actime = times.modtime = time_t(modified.toMSecsSinceEpoch() / 1000);
             utime(QFile::encodeName(t->local).constData(), &times);
         }
+        beginWrite();
         QSqlQuery q(m_db);
-        q.prepare(QStringLiteral("INSERT OR REPLACE INTO files (account, remote, local, etag, size) VALUES (?, ?, ?, ?, ?)"));
+        q.prepare(QStringLiteral("INSERT OR REPLACE INTO files (account, remote, local, etag, size, mtime) "
+                                 "VALUES (?, ?, ?, ?, ?, ?)"));
         for (const QVariant &v : {QVariant(m_client->accountId()), QVariant(t->remote), QVariant(t->local),
-                                  QVariant(t->etag), QVariant(t->size)})
+                                  QVariant(t->etag), QVariant(t->size), QVariant(mtime(t->local).toLongLong())})
             q.addBindValue(v);
         run(q);
         finish(id, QStringLiteral("done"));
+        if (target != wanted && QFileInfo::exists(wanted))
+            emit keptLocal(wanted, target);
     });
 }
 
@@ -653,34 +730,49 @@ void Transfers::startUpload(Transfer *t)
         save(*t);
     }
     // Is the name taken? Asked before sending anything, so that a conflict costs no data.
-    QNetworkRequest r = m_client->request(m_client->davUrl(m_client->filesRoot() + t->remote));
-    r.setRawHeader("Depth", "0");
-    watch(id, Http::manager()->sendCustomRequest(r, "PROPFIND"), [this, id](QNetworkReply *reply) {
+    lookUp(id, [this, id](const FileEntry *there) {
         Transfer *t = find(id);
-        const int code = Client::status(reply);
-        if (code == 404) {
-            t->etag.clear();
-        } else if (Client::ok(reply)) {
-            const QList<FileEntry> there = Dav::parse(reply->readAll(), m_client->filesRoot());
-            // The very same file, e.g. a photo uploaded before: nothing to do.
-            if (!there.isEmpty() && !there.first().isDir && there.first().size == t->size
-                && there.first().modified.toMSecsSinceEpoch() / 1000 == mtime(t->local).toLongLong()) {
-                finish(id, QStringLiteral("done"));
-                return;
-            }
-            if (!t->replace || there.isEmpty() || there.first().isDir) {
-                finish(id, QStringLiteral("conflict"));
-                return;
-            }
-            t->etag = there.first().etag;
-        } else {
-            failReply(id, reply);
+        // The very same file, e.g. a photo uploaded before: nothing to do.
+        if (there && !there->isDir && there->size == t->size
+            && there->modified.toMSecsSinceEpoch() / 1000 == mtime(t->local).toLongLong()) {
+            finish(id, QStringLiteral("done"));
             return;
+        }
+        // Replaced is only the version that was there when the user said so and the upload began.
+        if (there && (!t->replace || there->isDir || (!t->etag.isEmpty() && t->etag != there->etag))) {
+            finish(id, QStringLiteral("conflict"));
+            return;
+        }
+        const QString etag = there ? there->etag : QString();
+        if (t->etag != etag) {
+            t->etag = etag;
+            save(*t);
         }
         if (chunkSize(t->size))
             listChunks(id);
         else
             putWhole(id);
+    });
+}
+
+void Transfers::lookUp(int id, std::function<void(const FileEntry *)> done)
+{
+    QNetworkRequest r = m_client->request(m_client->davUrl(m_client->filesRoot() + find(id)->remote));
+    r.setRawHeader("Depth", "0");
+    watch(id, Http::manager()->sendCustomRequest(r, "PROPFIND"), [this, id, done](QNetworkReply *reply) {
+        if (Client::status(reply) == 404) {
+            done(nullptr);
+            return;
+        }
+        if (!Client::ok(reply)) {
+            failReply(id, reply);
+            return;
+        }
+        const QList<FileEntry> there = Dav::parse(reply->readAll(), m_client->filesRoot());
+        if (there.isEmpty()) // something is there, but what?
+            finish(id, QStringLiteral("conflict"));
+        else
+            done(&there.first());
     });
 }
 
@@ -805,6 +897,21 @@ void Transfers::putChunk(int id)
 }
 
 void Transfers::joinChunks(int id)
+{
+    if (find(id)->etag.isEmpty()) {
+        moveChunks(id); // Overwrite: F is enough
+        return;
+    }
+    // Sending the chunks may have taken hours: is it still the version to replace?
+    lookUp(id, [this, id](const FileEntry *there) {
+        if (there && there->etag == find(id)->etag)
+            moveChunks(id);
+        else
+            finish(id, QStringLiteral("conflict"));
+    });
+}
+
+void Transfers::moveChunks(int id)
 {
     Transfer *t = find(id);
     QNetworkRequest r = m_client->request(m_client->davUrl(chunkRoot(*t) + QStringLiteral("/.file")));

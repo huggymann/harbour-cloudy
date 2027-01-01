@@ -25,6 +25,22 @@ void FileModel::setShared(Client *c, Settings *s)
     settings = s;
 }
 
+static QString cacheDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/lists");
+}
+
+void FileModel::clearCache(const QString &accountId)
+{
+    if (accountId.isEmpty())
+        return;
+    QDir(cacheDir() + QLatin1Char('/') + accountId).removeRecursively();
+    // Up to 0.3.2 the lists of all accounts were here together.
+    QDir all(cacheDir());
+    for (const QString &name : all.entryList(QDir::Files))
+        all.remove(name);
+}
+
 FileModel::FileModel(QObject *parent)
     : QAbstractListModel(parent)
 {
@@ -33,6 +49,13 @@ FileModel::FileModel(QObject *parent)
     connect(client, &Client::folderChanged, this, [this](const QString &folder) {
         if (isFolder() ? folder == m_path
                        : (m_view == QLatin1String("trash")) == (folder == QLatin1String("trash")))
+            refreshSoon();
+    });
+    m_later.setSingleShot(true);
+    connect(&m_later, &QTimer::timeout, this, [this]() {
+        if (m_reply)
+            refreshSoon(); // let it finish first
+        else
             refresh();
     });
     connect(settings, &Settings::sortByChanged, this, &FileModel::apply);
@@ -86,20 +109,29 @@ QString FileModel::root() const
 
 QString FileModel::cacheFile() const
 {
-    const QByteArray key = (client->accountId() + QLatin1Char('\n') + m_view + QLatin1Char('\n') + m_path
-                            + QLatin1Char('\n') + QString::number(m_limit)).toUtf8();
-    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/lists/")
+    const QByteArray key = (m_view + QLatin1Char('\n') + m_path + QLatin1Char('\n') + QString::number(m_limit)).toUtf8();
+    return cacheDir() + QLatin1Char('/') + client->accountId() + QLatin1Char('/')
         + QString::fromLatin1(QCryptographicHash::hash(key, QCryptographicHash::Sha1).toHex());
+}
+
+// At once after a single change, but during many of them (uploads, deleting a selection) not for
+// each: most views search the whole account.
+void FileModel::refreshSoon()
+{
+    const int pause = isFolder() ? 1000 : 3000;
+    if (!m_later.isActive())
+        m_later.start(!m_reply && (!m_sinceRefresh.isValid() || m_sinceRefresh.elapsed() > pause) ? 100 : pause);
 }
 
 void FileModel::refresh()
 {
     if (!client || !client->ready())
         return;
-    if (m_reply) {
-        disconnect(m_reply, nullptr, this, nullptr);
-        m_reply->abort();
-        m_reply = nullptr;
+    m_later.stop();
+    m_sinceRefresh.start();
+    if (QNetworkReply *old = m_reply) {
+        m_reply = nullptr; // first: aborting answers at once, and that is no error to show
+        old->abort();
     }
     const bool search = m_view == QLatin1String("search");
     if (search && m_query.trimmed().isEmpty()) {

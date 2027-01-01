@@ -26,7 +26,7 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - Passwords: Sailfish Secrets only. Never in settings, logs or the database.
 - Login: Nextcloud's login flow in the browser, or an app password. Not the phone's Nextcloud
   account: its permission covers all accounts.
-- New photos: `QFileSystemWatcher` on the camera's folders. Tracker and QtDocGallery are not allowed.
+- New files for automatic upload: `QFileSystemWatcher` on the camera's and the chosen folders. Tracker and QtDocGallery are not allowed.
 - No Buteo plugin: it can't be in a Store package.
 - Pickers, Share, Notifications, KeepAlive are Sailfish's modules; no D-Bus calls of our own.
 - Synchronised folders: three-way comparison in `SyncPlan::make`; deletions are always asked about (0008).

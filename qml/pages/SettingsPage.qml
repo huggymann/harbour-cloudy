@@ -59,14 +59,17 @@ Page {
                 checked: settings.wifiOnly
                 onCheckedChanged: settings.wifiOnly = checked
             }
-            TextSwitch {
-                //% "Upload new photos and videos"
-                text: qsTrId("cloudy-settings-autoupload")
-                //% "While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it."
-                description: qsTrId("cloudy-settings-autoupload-hint").arg(autoUpload.folder)
-                automaticCheck: false
-                checked: autoUpload.enabled
-                onClicked: autoUpload.enabled = !autoUpload.enabled
+            ValueButton {
+                //% "Automatic upload"
+                label: qsTrId("cloudy-auto-title")
+                value: autoUpload.enabled
+                       //% "On"
+                       ? qsTrId("cloudy-on")
+                       //% "Off"
+                       : qsTrId("cloudy-off")
+                //% "New photos, videos and other files"
+                description: qsTrId("cloudy-auto-what")
+                onClicked: pageStack.push(Qt.resolvedUrl("AutoUploadPage.qml"))
             }
             ValueButton {
                 //% "Synchronised folders"

@@ -111,7 +111,11 @@ read only or with editing. Comments, earlier versions, file locks, activity and 
 **Synchronised folders**: keep a folder of the server on the phone, or have changes go both ways. If a
 file was changed on both sides, both versions stay. Cloudy asks before it deletes anything.
 
-**Phone**: new camera photos upload by themselves while Cloudy is open. PIN lock. The cover shows
+**Automatic upload**: new camera photos, and new files of any folder you choose, each to its own folder
+on the server, by year and month if you like. Files from before can be sent too. It works while Cloudy
+is open and catches up when you open it.
+
+**Phone**: PIN lock. The cover shows
 the progress. Several accounts.
 
 ### Compared with the Android app
@@ -177,7 +181,7 @@ C++ on Qt 5.6 and Silica QML, without other dependencies. Cloudy uses what Sailf
 
 - **Passwords** are in Sailfish Secrets, in a collection only Cloudy can read
 - **Login** is Nextcloud's own, in the browser; Cloudy gets an app password you can revoke
-- **New photos** are noticed by watching the camera's folders. Sailfish's media index (Tracker) is
+- **New files** are noticed by watching the camera's and your chosen folders. Sailfish's media index (Tracker) is
   closed to Store apps
 - **Choosing and sharing files, notifications, staying awake** during a transfer: Sailfish's own
   modules, which talk to the system over D-Bus

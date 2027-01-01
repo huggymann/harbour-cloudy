@@ -459,6 +459,17 @@ private slots:
         sync.remove(state()["id"].toInt());
         transfers->syncedFile = nullptr;
     }
+    void foldersByDate()
+    {
+        bool made = false, done = false;
+        client->makeFolder(folder + "/Photos/2026/12", this, [&](bool ok) { made = ok; done = true; });
+        QTRY_VERIFY(done);
+        QVERIFY(made && exists(folder + "/Photos/2026/12"));
+        done = false;
+        client->makeFolder(folder + "/Photos/2026/12", this, [&](bool ok) { made = ok; done = true; }); // is there
+        QTRY_VERIFY(done);
+        QVERIFY(made);
+    }
 };
 
 #endif

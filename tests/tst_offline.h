@@ -535,7 +535,7 @@ private slots:
         upload.settle = 300;
         upload.cards = dir.path() + "/cards";
         QVERIFY(QDir().mkpath(upload.cards + "/user/CARD/Videos/Camera"));
-        upload.setEnabled(true);
+        upload.change("camera", "on", true);
         QTest::qWait(1100);
         QCOMPARE(transfers->count(), 0); // taken before it was switched on
         write(camera + "/new.jpg", "new");
@@ -546,7 +546,7 @@ private slots:
         write(upload.cards + "/user/CARD/Videos/Camera/new.mp4", "new");
         QTRY_COMPARE_WITH_TIMEOUT(transfers->count(), 2, 5000);
         QTRY_COMPARE(last(), QString("done"));
-        upload.setEnabled(false);
+        upload.change("camera", "on", false);
         QDir(camera).removeRecursively();
     }
     void logoutCleansUp()

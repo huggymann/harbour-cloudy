@@ -831,8 +831,114 @@
         <source>Before Cloudy deletes anything, it asks. Hidden files and empty folders are left out. This works while Cloudy is open.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message id="cloudy-auto-camera">
+        <source>Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-add">
+        <source>Add a folder of the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-title">
+        <source>Automatic upload</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-hint">
+        <source>New files are uploaded while Cloudy is open. What was added in between is caught up when you open it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-remove">
+        <source>Remove from this list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-missing">
+        <source>The folder is not on the phone now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-taken">
+        <source>This folder is already in the list, or can&apos;t be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-camera-what">
+        <source>Photos and videos, also on the memory card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-on">
+        <source>Upload new files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-on-hint">
+        <source>Every file in this folder, but not in folders inside it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-target">
+        <source>Folder on the server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-dates">
+        <source>Folders by date</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-dates-hint">
+        <source>By the date of the file. Applies to what is uploaded from now on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-dates-none">
+        <source>None</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-dates-year">
+        <source>Year (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-dates-month">
+        <source>Year and month (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-older">
+        <source>Older files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-older-off">
+        <source>Switch the upload on first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-older-none">
+        <source>There are no files from before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-older-running" numerus="yes">
+        <source>%n older file(s) to go</source>
+        <translation>
+            <numerusform>%n older file to go</numerusform>
+            <numerusform>%n older files to go</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-auto-older-count" numerus="yes">
+        <source>%n file(s) from before you switched it on. Files that are there already are not sent again.</source>
+        <translation>
+            <numerusform>%n file from before you switched it on. Files that are there already are not sent again.</numerusform>
+            <numerusform>%n files from before you switched it on. Files that are there already are not sent again.</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-auto-older-start">
+        <source>Upload them too</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message id="cloudy-files-newfolder">
         <source>New folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-on">
+        <source>On</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-off">
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-auto-what">
+        <source>New photos, videos and other files</source>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-sync-what">
@@ -977,14 +1083,6 @@
     </message>
     <message id="cloudy-pick">
         <source>Select</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message id="cloudy-settings-autoupload">
-        <source>Upload new photos and videos</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message id="cloudy-settings-autoupload-hint">
-        <source>While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

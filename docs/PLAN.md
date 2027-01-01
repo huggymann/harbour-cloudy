@@ -36,7 +36,7 @@ Inventory from the Android source (`FileAction.kt`, `partial_drawer_entries.xml`
 | Comments, versions, lock | WebDAV, OCS | Comments and versions on the details page; lock where the server supports it | 5 |
 | Trash bin: restore, delete, empty | WebDAV trashbin | Same | 5 |
 | Activity, notifications | OCS | Pages for both; checked while the app runs | 5 |
-| Auto upload of camera photos | WorkManager | While Cloudy is open; see ADR 0005 | 6 |
+| Auto upload of any folder, target, subfolders by date, existing files | WorkManager | Same, while Cloudy is open; see ADR 0005. Subfolders by year or month | 6, 13 |
 | Settings, app lock, Wi-Fi only, about | — | Settings page; app lock by PIN | 6 |
 
 Not planned for 1.0, and why:
@@ -61,7 +61,7 @@ C++14 on Qt 5.6                          src/
    ├─ DavParser       multistatus XML → file entries (pure, unit tested)
    ├─ FileModel       one list: folder, favourites, recent, media, search, trash; cached
    ├─ Transfers       queue in SQLite, chunks, conflicts, files on the phone
-   ├─ AutoUpload      new camera photos and videos
+   ├─ AutoUpload      new files of the camera and of chosen folders
    ├─ FolderSync      folders kept in step (ADR 0008)
    └─ ImageNetwork    previews and avatars for QML's Image, with a disk cache
 ```
@@ -94,7 +94,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 10 | Review: own files on the phone are safe, Sailfish's guidelines and services, speed | Each bug found has a test | done; release 0.4.0 |
 | 11 | Share from other apps to Cloudy | A shared file is on the server | done; release 0.5.0 |
 | 12 | Second review: waiting for the server, text files, logout, lists | Each bug found has a test or was seen fixed on the phone | done; release 1.0.0 |
-| 13 | Synchronised folders | Each was used on the phone against a test server | done |
+| 13 | Automatic upload of any folder, synchronised folders | Each was used on the phone against a test server | done |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

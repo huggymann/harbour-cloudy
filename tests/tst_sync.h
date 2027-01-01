@@ -10,6 +10,7 @@
 
 #include <QNetworkReply>
 
+#include "autoupload.h"
 #include "client.h"
 #include "fake_server.h"
 #include "foldersync.h"
@@ -503,6 +504,55 @@ private slots:
         begin(true);
         QCOMPARE(QDir(local).entryList(QDir::Files).size(), 150);
         QCOMPARE(server.count("GET"), 150);
+    }
+
+    void photosGoIntoFoldersByDate()
+    {
+        QCOMPARE(AutoUpload::targetFor("/", "year", QDateTime(QDate(2026, 3, 1))), QString("/2026"));
+        const QString source = home.path() + "/Pictures/Screens";
+        write(source + "/old.png", "old", 400 * 86400);
+        write(source + "/older.png", "older", 800 * 86400);
+        AutoUpload upload(client, settings, transfers);
+        upload.settle = 300;
+        QCOMPARE(upload.rules().size(), 1); // the camera
+        const QString rule = upload.add(source);
+        QVERIFY(!rule.isEmpty());
+        QCOMPARE(upload.add(source + "/"), QString()); // once is enough
+        upload.change(rule, "target", "/Photos/Phone");
+        upload.change(rule, "dates", "month");
+        QVERIFY(!upload.enabled());
+        upload.change(rule, "on", true);
+        QVERIFY(upload.enabled());
+        QTest::qWait(1200);
+        QCOMPARE(server.count("PUT"), 0); // older ones only when asked
+        QCOMPARE(upload.older(rule)["count"].toInt(), 2);
+        const auto folderOf = [](const QString &path) {
+            return "/Photos/Phone/" + QFileInfo(path).lastModified().toString("yyyy/MM/") + QFileInfo(path).fileName();
+        };
+        write(source + "/new.png", "new", 0);
+        QTRY_COMPARE_WITH_TIMEOUT(cloud.data(folderOf(source + "/new.png")), QByteArray("new"), 8000);
+        QCOMPARE(server.count("PUT"), 1);
+        upload.uploadOlder(rule);
+        QTRY_COMPARE_WITH_TIMEOUT(cloud.data(folderOf(source + "/old.png")), QByteArray("old"), 8000);
+        QTRY_COMPARE(cloud.data(folderOf(source + "/older.png")), QByteArray("older"));
+        QTRY_VERIFY(!upload.older(rule)["running"].toBool());
+        QCOMPARE(upload.older(rule)["count"].toInt(), 0);
+        QTest::qWait(1200);
+        QCOMPARE(server.count("PUT"), 3); // each once
+        upload.remove(rule);
+        upload.remove("camera"); // stays
+        QCOMPARE(upload.rules().size(), 1);
+    }
+    void olderSettingsGoOn()
+    {
+        const QString group = "autoupload-" + client->accountId();
+        settings->store().setValue(group + "/enabled", true);
+        settings->store().setValue(group + "/since", 1234567890123LL);
+        AutoUpload upload(client, settings, transfers);
+        const QVariantMap camera = upload.rules().first().toMap();
+        QVERIFY(camera["on"].toBool());
+        QCOMPARE(camera["target"].toString(), QString("/InstantUpload"));
+        QCOMPARE(camera["since"].toLongLong(), 1234567890123LL);
     }
 };
 

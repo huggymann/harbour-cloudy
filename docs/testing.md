@@ -10,7 +10,7 @@ It also runs `tests/tst_offline.h`: transfers, lists and accounts against a smal
 (`tests/fake_server.h`), for what a real one does only by accident. Downloads that break off, files
 edited on the phone, a revoked password, a file changed during its upload, a server that is away or
 in maintenance, text files with Windows line endings, logging out. `tests/tst_sync.h` does the same for
-synchronised folders; it runs at the same time
+synchronised folders and automatic upload by folder and date; it runs at the same time
 in a process of its own (`tst_cloudy sync [test]`). A bug found
 in real use should get its test there.
 
@@ -68,6 +68,7 @@ start: switch to another test account before.
 - [ ] Link with password and expiry date opens in a private browser window
 - [ ] Take a photo with automatic upload on, also with a memory card as the camera's storage
 - [ ] Upload in flight mode: it waits; switch flight mode off: it goes on
+- [ ] Automatic upload of a folder with files of several months, by year and month, older files too
 - [ ] Synchronise a folder both ways: change one file on both sides, delete one on each side, decide once
       for "Delete" and once for "Bring them back"
 - [ ] PIN lock, both languages, light and dark ambience, landscape

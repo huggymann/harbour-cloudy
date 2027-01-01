@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Sailfish.Share 1.0
 import Nemo.KeepAlive 1.2
 import Nemo.Notifications 1.0
 
@@ -38,6 +39,13 @@ ApplicationWindow {
     function report(error) {
         if (error)
             Notices.show(error, Notice.Long, Notice.Center)
+    }
+    // For more than the one line of a Notice; it can still be read later.
+    function tell(summary, body) {
+        message.summary = summary
+        message.body = body
+        message.replacesId = 0
+        message.publish()
     }
     function fileUrl(path) {
         return "file://" + path.split("/").map(encodeURIComponent).join("/")
@@ -87,6 +95,33 @@ ApplicationWindow {
             else pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
         })
     }
+    // Shared from another app: ask for the folder as soon as someone is logged in and the PIN is in.
+    property var shared: null // what is waiting for that: [{filePath}, or {name, data}]
+    function offerShared() {
+        var page = pageStack.currentPage
+        if (!shared || accounts.state !== "ready" || pageStack.busy || !page || page.isLock)
+            return
+        var resources = shared
+        shared = null
+        var picker = pageStack.push(Qt.resolvedUrl("pages/FolderPage.qml"), { upload: true }, PageStackAction.Immediate)
+        picker.picked.connect(function(folder) { uploadShared(resources, folder) })
+    }
+    function uploadShared(resources, folder) {
+        var unreadable = 0
+        for (var i = 0; i < resources.length; ++i) {
+            var resource = resources[i]
+            if (resource.filePath) {
+                if (!transfers.upload(fileUrl(resource.filePath), folder)) ++unreadable
+            } else if (resource.data) { // a contact, or text
+                var name = (resource.name || "").replace(/[\/\\]/g, "_").trim()
+                         || Qt.formatDateTime(new Date(), "yyyy-MM-dd hh.mm.ss") + ".txt"
+                cloud.createFile(app, (folder === "/" ? "" : folder) + "/" + name, resource.data, report)
+            }
+        }
+        if (unreadable > 0)
+            //% "Cloudy can't read %n file(s)"
+            report(qsTrId("cloudy-share-unreadable", unreadable))
+    }
     // From the cover.
     function search() {
         activate()
@@ -122,6 +157,25 @@ ApplicationWindow {
                 app.lock()
         }
     }
+    Connections {
+        target: pageStack
+        onCurrentPageChanged: app.offerShared()
+        onBusyChanged: app.offerShared()
+    }
+    ShareProvider {
+        method: "upload" // as in the .desktop file, like the types
+        capabilities: ["image/*", "video/*", "audio/*", "application/*", "text/plain", "text/html", "text/csv", "text/markdown",
+                       "text/xml", "text/rtf", "text/calendar", "text/vcard", "text/x-vcard", "text/x-vnote"]
+        registerName: true
+        onTriggered: {
+            var list = []
+            for (var i = 0; i < resources.length; ++i)
+                list.push({ filePath: resources[i].filePath || "", name: resources[i].name || "", data: resources[i].data || "" })
+            app.shared = list
+            app.activate()
+            app.offerShared()
+        }
+    }
     KeepAlive { enabled: transfers.active }
     Timer {
         running: cloud.ready
@@ -130,6 +184,7 @@ ApplicationWindow {
         onTriggered: app.checkNotifications()
     }
     Notification { id: notice; appName: "Cloudy"; appIcon: "harbour-cloudy" }
+    Notification { id: message; appName: "Cloudy"; appIcon: "harbour-cloudy" }
     Connections {
         target: cloud
         onInfoChanged: if (cloud.capabilities.notifications && app.notifications.length === 0) app.checkNotifications()
@@ -137,17 +192,18 @@ ApplicationWindow {
     }
     Connections {
         target: accounts
-        onStateChanged: if (accounts.state === "none" || accounts.state === "ready" || pageStack.depth === 0) reset()
+        onStateChanged: if (accounts.state === "none" || accounts.state === "ready" || pageStack.depth === 0) { reset(); app.offerShared() }
         onLoggedIn: reset()
         onOpenBrowser: Qt.openUrlExternally(url)
     }
     Connections {
         target: transfers
         onFailed: app.report(error)
-        //% "Your own %1 was kept. The version from the server is %2"
-        onKeptLocal: app.report(qsTrId("cloudy-transfer-kept").arg(local.substring(local.lastIndexOf("/") + 1))
-                                                              .arg(saved.substring(saved.lastIndexOf("/") + 1)))
-        //% "%1 already exists on the server. See Transfers"
-        onConflict: app.report(qsTrId("cloudy-transfer-conflict").arg(remote.substring(remote.lastIndexOf("/") + 1)))
+        //% "Your own file was kept"
+        onKeptLocal: app.tell(qsTrId("cloudy-transfer-kept"),
+                              //% "From the server: %1"
+                              qsTrId("cloudy-transfer-kept-saved").arg(saved.substring(saved.lastIndexOf("/") + 1)))
+        //% "Already on the server. See Transfers"
+        onConflict: app.tell(qsTrId("cloudy-transfer-conflict"), remote.substring(remote.lastIndexOf("/") + 1))
     }
 }

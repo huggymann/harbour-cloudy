@@ -315,6 +315,16 @@ private slots:
         QCOMPARE(spy.count(), 2);
         QCOMPARE(transfers->localFiles().size(), 0);
     }
+    void unreadableFileIsReported()
+    {
+        write(dir.path() + "/a #1 50%.txt", "x"); // a name that would break as an unescaped URL
+        QVERIFY(transfers->upload(QUrl::fromLocalFile(dir.path() + "/a #1 50%.txt"), "/"));
+        QCOMPARE(transfers->count(), 1);
+        QVERIFY(!transfers->upload(QUrl::fromLocalFile(dir.path() + "/nothing"), "/"));
+        QVERIFY(!transfers->upload(QUrl::fromLocalFile(dir.path()), "/")); // a folder
+        QCOMPARE(transfers->count(), 1);
+        QTRY_COMPARE(transfers->openCount(), 0);
+    }
     void newPhotoIsNoticed()
     {
         server.answer = [](const FakeRequest &r) {

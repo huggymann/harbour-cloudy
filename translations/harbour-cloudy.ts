@@ -318,11 +318,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-transfer-kept">
-        <source>Your own %1 was kept. The version from the server is %2</source>
+        <source>Your own file was kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-transfer-conflict">
-        <source>%1 already exists on the server. See Transfers</source>
+        <source>Already on the server. See Transfers</source>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-menu-activity">
@@ -782,6 +782,21 @@
     </message>
     <message id="cloudy-password">
         <source>Password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-share-unreadable" numerus="yes">
+        <source>Cloudy can&apos;t read %n file(s)</source>
+        <translation>
+            <numerusform>Cloudy can&apos;t read %n file</numerusform>
+            <numerusform>Cloudy can&apos;t read %n files</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-folder-upload">
+        <source>Upload to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-transfer-kept-saved">
+        <source>From the server: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -68,7 +68,7 @@ public:
     bool paused() const;
     double progress() const;
 
-    Q_INVOKABLE void upload(const QUrl &localFile, const QString &remoteFolder);
+    Q_INVOKABLE bool upload(const QUrl &localFile, const QString &remoteFolder); // false: can't be read
     Q_INVOKABLE void download(const QVariantMap &entry); // a folder: everything in it
     Q_INVOKABLE void cancel(int row);
     Q_INVOKABLE void retry(int row);

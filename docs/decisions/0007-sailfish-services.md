@@ -14,6 +14,7 @@ Store allows it. What is allowed is in the validator, not in old forum posts:
 | New photos | Qt's folder watcher on the camera's folders | Tracker and `QtDocGallery`: not allowed |
 | Upload in the background | Nothing (0005) | Buteo: its plugins can't be in a Store package. [sailfish-account-nextcloud](https://github.com/huggymann/sailfish-account-nextcloud) does it for the phone's own Nextcloud account |
 | Choosing files | `Sailfish.Pickers` (uses the phone's index, hence `MediaIndexing`) | An own file browser |
+| Files from other apps' share menu | `ShareProvider` of `Sailfish.Share`, started over D-Bus (`ExecDBus`) | A plugin for the transfer engine: not allowed |
 | Sending files to other apps | `Sailfish.Share`, `Qt.openUrlExternally` | |
 | Notifications | `Nemo.Notifications` | |
 | Staying awake during a transfer | `Nemo.KeepAlive` | |
@@ -23,5 +24,4 @@ Store allows it. What is allowed is in the validator, not in old forum posts:
 
 **D-Bus.** Cloudy makes no calls of its own; the modules above use it for us.
 
-**Candidates.** Both are allowed by the validator: receiving files from the share menu of other apps
-(`X-Share-Methods` with `ExecDBus`), and media keys with `Amber.Mpris`.
+**Candidate.** Media keys with `Amber.Mpris`, which the validator allows.

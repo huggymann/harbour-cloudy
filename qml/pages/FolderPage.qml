@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Choose a folder to move or copy to.
+// Choose a folder to move, copy or upload to.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import harbour.cloudy 1.0
@@ -10,6 +10,7 @@ Page {
 
     property string path: "/"
     property bool move
+    property bool upload
     property string heading // for other uses than moving and copying
     property Page first: page // the one that emits picked
     signal picked(string folder)
@@ -26,12 +27,15 @@ Page {
         header: Column {
             width: parent.width
             PageHeader {
-                title: page.heading !== "" ? page.heading : page.move
+                title: page.heading !== "" ? page.heading
+                       //% "Upload to"
+                       : page.upload ? qsTrId("cloudy-folder-upload")
+                       : page.move
                        //% "Move to"
                        ? qsTrId("cloudy-folder-move")
                        //% "Copy to"
                        : qsTrId("cloudy-folder-copy")
-                description: page.path
+                description: (page.upload ? cloud.displayName + " · " : "") + page.path
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -47,10 +51,11 @@ Page {
             Item { width: 1; height: Theme.paddingLarge }
         }
         delegate: ListItem {
+            id: item
             contentHeight: Theme.itemSizeMedium
             onClicked: pageStack.push(Qt.resolvedUrl("FolderPage.qml"),
-                                      { path: model.entry.path, move: page.move, heading: page.heading, first: page.first })
-            FileItem { anchors.fill: parent; entry: model.entry; highlighted: parent.highlighted }
+                                      { path: model.entry.path, move: page.move, upload: page.upload, heading: page.heading, first: page.first })
+            FileItem { anchors.fill: parent; entry: model.entry; highlighted: item.highlighted }
         }
         ViewPlaceholder {
             enabled: folders.count === 0 && !folders.busy

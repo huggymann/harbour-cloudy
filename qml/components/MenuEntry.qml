@@ -3,6 +3,8 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 ListItem {
+    id: item
+
     property alias icon: image.source
     property alias text: label.text
 
@@ -11,7 +13,7 @@ ListItem {
         id: image
         x: Theme.horizontalPageMargin
         anchors.verticalCenter: parent.verticalCenter
-        highlighted: parent.highlighted
+        highlighted: item.highlighted
     }
     Label {
         id: label
@@ -23,6 +25,6 @@ ListItem {
             verticalCenter: parent.verticalCenter
         }
         truncationMode: TruncationMode.Fade
-        highlighted: parent.highlighted
+        highlighted: item.highlighted
     }
 }

@@ -25,11 +25,12 @@ Page {
             EnterKey.onClicked: focus = false
         }
         delegate: ListItem {
+            id: item
             contentHeight: Theme.itemSizeMedium
             onClicked: model.entry.isDir
                        ? pageStack.push(Qt.resolvedUrl("FilesPage.qml"), { path: model.entry.path, title: model.entry.name })
                        : app.view(model.entry)
-            FileItem { anchors.fill: parent; entry: model.entry; showFolder: true; highlighted: parent.highlighted }
+            FileItem { anchors.fill: parent; entry: model.entry; showFolder: true; highlighted: item.highlighted }
         }
         ViewPlaceholder {
             enabled: results.count === 0 && !results.busy && results.query.trim() !== "" && !delay.running

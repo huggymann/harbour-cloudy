@@ -38,6 +38,7 @@ CLOUDY_PAGE='DetailsPage.qml {"stat":"/Readme.md"}' sailjail -p harbour-cloudy.d
 - [ ] Log in through the browser, with two-factor login if there is one; log out
 - [ ] Cover: the search action, also with the PIN lock on
 - [ ] New folder, new text file, rename, move, copy, delete, restore from the bin; several files at once
+- [ ] Share from the gallery to Cloudy: closed, open, and locked with the PIN
 - [ ] Upload with each picker; choose "Replace" and "Keep both" in Transfers
 - [ ] Download, open in another app, send; the file is under "On this phone" in flight mode
 - [ ] Swipe and zoom pictures; seek in a video; change a text file

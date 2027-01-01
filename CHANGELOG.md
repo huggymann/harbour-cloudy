@@ -3,6 +3,13 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+- **Share to Cloudy**: "Share" in other apps, such as the gallery, uploads to a folder you choose
+- Fixed: rows in the folder picker, the search and under "More" light up when you touch them
+- Fixed: the messages that your own file was kept, or that a file is already on the server, were cut
+  off; they are notifications now
+
 ## [0.4.0] - 2027-01-01
 
 - Fixed: a downloaded file that you edited on the phone could be replaced by the server's version.

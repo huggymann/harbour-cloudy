@@ -318,12 +318,12 @@
         <translation>Keine App kann diese Datei öffnen</translation>
     </message>
     <message id="cloudy-transfer-kept">
-        <source>Your own %1 was kept. The version from the server is %2</source>
-        <translation>Deine eigene Datei %1 wurde behalten. Die Version vom Server heißt %2</translation>
+        <source>Your own file was kept</source>
+        <translation>Deine eigene Datei bleibt</translation>
     </message>
     <message id="cloudy-transfer-conflict">
-        <source>%1 already exists on the server. See Transfers</source>
-        <translation>%1 gibt es auf dem Server schon. Siehe Übertragungen</translation>
+        <source>Already on the server. See Transfers</source>
+        <translation>Schon auf dem Server. Siehe Übertragungen</translation>
     </message>
     <message id="cloudy-menu-activity">
         <source>Activity</source>
@@ -783,6 +783,21 @@
     <message id="cloudy-password">
         <source>Password</source>
         <translation>Passwort</translation>
+    </message>
+    <message id="cloudy-share-unreadable" numerus="yes">
+        <source>Cloudy can&apos;t read %n file(s)</source>
+        <translation>
+            <numerusform>Cloudy kann %n Datei nicht lesen</numerusform>
+            <numerusform>Cloudy kann %n Dateien nicht lesen</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-folder-upload">
+        <source>Upload to</source>
+        <translation>Hochladen nach</translation>
+    </message>
+    <message id="cloudy-transfer-kept-saved">
+        <source>From the server: %1</source>
+        <translation>Vom Server: %1</translation>
     </message>
 </context>
 </TS>

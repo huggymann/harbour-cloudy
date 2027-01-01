@@ -302,18 +302,19 @@ void Transfers::touch(int id)
 
 // --- what the user does
 
-void Transfers::upload(const QUrl &file, const QString &folder)
+bool Transfers::upload(const QUrl &file, const QString &folder)
 {
     const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
     const QFileInfo info(path);
-    if (!info.isFile())
-        return;
+    if (!info.isFile() || !info.isReadable())
+        return false;
     Transfer t;
     t.upload = true;
     t.local = info.absoluteFilePath();
     t.remote = Dav::joinPath(folder, info.fileName());
     t.size = info.size();
     add(t);
+    return true;
 }
 
 void Transfers::download(const QVariantMap &entry)

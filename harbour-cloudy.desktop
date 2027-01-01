@@ -6,8 +6,17 @@ Exec=harbour-cloudy
 Name=Cloudy
 Comment=Files on your Nextcloud
 Comment[de]=Dateien in deiner Nextcloud
+# "Share" in other apps: the ShareProvider in qml/harbour-cloudy.qml.
+X-Share-Methods=upload;
+
+[X-Share Method upload]
+Description=Upload to Nextcloud
+Description[de]=In die Nextcloud hochladen
+Capabilities=image/*;video/*;audio/*;application/*;text/plain;text/html;text/csv;text/markdown;text/xml;text/rtf;text/calendar;text/vcard;text/x-vcard;text/x-vnote;
+SupportsMultipleFiles=true
 
 [X-Sailjail]
 Permissions=Internet;Secrets;UserDirs;RemovableMedia;Audio;MediaIndexing
 OrganizationName=org.cloudy
 ApplicationName=harbour-cloudy
+ExecDBus=harbour-cloudy

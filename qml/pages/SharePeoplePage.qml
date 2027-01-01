@@ -40,6 +40,7 @@ Page {
             onTextChanged: { page.query = text.trim(); delay.restart() }
         }
         delegate: ListItem {
+            id: item
             contentHeight: Theme.itemSizeSmall
             onClicked: { page.chosen(modelData.value.shareType, modelData.value.shareWith); pageStack.pop() }
             Avatar {
@@ -59,7 +60,7 @@ Page {
                 }
                 text: modelData.label
                 truncationMode: TruncationMode.Fade
-                highlighted: parent.highlighted
+                highlighted: item.highlighted
             }
         }
         VerticalScrollDecorator {}

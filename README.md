@@ -34,6 +34,7 @@ Take the <code>aarch64</code> file for the Xperia 10 II and newer, <code>armv7hl
 
 - 📁 **All your files**, as a list or a grid with previews
 - ⬆️ **Uploads and downloads** that continue after an interruption and never replace a file unasked
+- 📤 **Share to your Nextcloud** from the gallery and other apps
 - 🔗 **Sharing** by link or with people, with password and expiry date
 - 🖼️ **Pictures, videos, music and text** open in the app
 - 🔐 **Safe login** in your browser, also with two-factor login

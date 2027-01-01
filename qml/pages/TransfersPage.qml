@@ -80,6 +80,7 @@ Page {
                 }
                 Label {
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: model.name
                     truncationMode: TruncationMode.Fade
                     highlighted: item.highlighted

@@ -43,6 +43,7 @@ Item {
                     }
                     Label {
                         width: parent.width
+                        textFormat: Text.PlainText
                         text: cloud.displayName
                         truncationMode: TruncationMode.Fade
                     }

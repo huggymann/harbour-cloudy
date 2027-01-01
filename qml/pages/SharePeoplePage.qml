@@ -58,6 +58,7 @@ Page {
                     rightMargin: Theme.horizontalPageMargin
                     verticalCenter: parent.verticalCenter
                 }
+                textFormat: Text.PlainText
                 text: modelData.label
                 truncationMode: TruncationMode.Fade
                 highlighted: item.highlighted

@@ -51,6 +51,7 @@ Page {
                 }
                 Label {
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: modelData.name
                     highlighted: item.highlighted || item.current
                     truncationMode: TruncationMode.Fade

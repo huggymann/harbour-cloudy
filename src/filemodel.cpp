@@ -58,6 +58,10 @@ FileModel::FileModel(QObject *parent)
         else
             refresh();
     });
+    connect(client, &Client::infoChanged, this, [this]() { // the server answers again
+        if (!m_error.isEmpty() && !busy())
+            refreshSoon();
+    });
     connect(settings, &Settings::sortByChanged, this, &FileModel::apply);
     connect(settings, &Settings::sortDescendingChanged, this, &FileModel::apply);
     connect(settings, &Settings::showHiddenChanged, this, &FileModel::apply);

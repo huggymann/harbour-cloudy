@@ -103,6 +103,11 @@ Item {
         onActiveChanged: if (Qt.application.active && Date.now() - page.loadedAt > 5 * 60 * 1000) page.load()
     }
 
+    Connections { // the server answers again
+        target: cloud
+        onInfoChanged: if (page.error !== "" && !page.busy) page.load()
+    }
+
     FileModel { id: photos; view: "media"; limit: 8 }
 
     SilicaFlickable {

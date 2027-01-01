@@ -8,7 +8,8 @@ PIN, and which photos are new.
 
 It also runs `tests/tst_offline.h`: transfers, lists and accounts against a small fake server
 (`tests/fake_server.h`), for what a real one does only by accident. Downloads that break off, files
-edited on the phone, a revoked password, a file changed during its upload, logging out. A bug found
+edited on the phone, a revoked password, a file changed during its upload, a server that is away or
+in maintenance, text files with Windows line endings, logging out. A bug found
 in real use should get its test there.
 
 `scripts/test-server.sh` also starts a Nextcloud in Docker and checks transfers against it by
@@ -47,5 +48,6 @@ CLOUDY_PAGE='DetailsPage.qml {"stat":"/Readme.md"}' sailjail -p harbour-cloudy.d
 - [ ] New album, add selected photos, take one out, rename, delete; the photos are still in Files
 - [ ] Hold a file in the list: the menu moves the files below down
 - [ ] Link with password and expiry date opens in a private browser window
-- [ ] Take a photo with automatic upload on
+- [ ] Take a photo with automatic upload on, also with a memory card as the camera's storage
+- [ ] Upload in flight mode: it waits; switch flight mode off: it goes on
 - [ ] PIN lock, both languages, light and dark ambience, landscape

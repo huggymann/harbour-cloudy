@@ -24,7 +24,7 @@ ApplicationWindow {
         else
             pageStack.replaceAbove(null, Qt.resolvedUrl("pages/MainPage.qml"), {}, PageStackAction.Immediate)
         if (devPage !== "" && accounts.state === "ready") {
-            var dev = devPage.split(" ") // Page.qml {"property":"value"}
+            var dev = /^(\S+) ?(.*)$/.exec(devPage).slice(1) // Page.qml {"property":"value"}
             var properties = dev[1] ? JSON.parse(dev[1]) : {}
             if (properties.stat) // the page wants the entry of this path
                 cloud.stat(app, properties.stat, function(error, entry) {

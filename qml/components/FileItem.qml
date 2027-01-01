@@ -34,6 +34,7 @@ Item {
         id: caption
         visible: item.grid
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.paddingSmall }
+        textFormat: Text.PlainText
         text: item.entry.name
         truncationMode: TruncationMode.Fade
         font.pixelSize: Theme.fontSizeExtraSmall
@@ -50,12 +51,14 @@ Item {
         }
         Label {
             width: parent.width
+            textFormat: Text.PlainText
             text: item.entry.name
             truncationMode: TruncationMode.Fade
             highlighted: item.highlighted
         }
         Label {
             width: parent.width
+            textFormat: Text.PlainText
             text: item.info
             truncationMode: TruncationMode.Fade
             font.pixelSize: Theme.fontSizeExtraSmall

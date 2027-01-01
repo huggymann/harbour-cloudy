@@ -2,6 +2,7 @@
 #include "client.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include <QBuffer>
 #include <QDirIterator>
@@ -15,6 +16,7 @@
 #include <QNetworkReply>
 #include <QPointer>
 #include <QQmlEngine>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUrlQuery>
 
@@ -29,6 +31,57 @@ QMutex imageMutex;
 QByteArray imageServer; // with a trailing slash
 QByteArray imageAuthorization;
 
+// An answer that is changed before QML's Image gets it.
+class SvgReply : public QNetworkReply
+{
+public:
+    SvgReply(QNetworkReply *answer, QObject *parent)
+        : QNetworkReply(parent), m_answer(answer)
+    {
+        // Both stay children of the manager: it deletes each reply it finds, also one inside another.
+        setRequest(answer->request());
+        setUrl(answer->url());
+        setOperation(answer->operation());
+        open(QIODevice::ReadOnly | QIODevice::Unbuffered);
+        connect(answer, &QNetworkReply::finished, this, [this]() {
+            m_data = ImageNetworkFactory::withoutPercent(m_answer->readAll());
+            for (const auto a : {QNetworkRequest::HttpStatusCodeAttribute, QNetworkRequest::RedirectionTargetAttribute})
+                setAttribute(a, m_answer->attribute(a));
+            if (m_answer->error() != NoError)
+                setError(m_answer->error(), m_answer->errorString());
+            m_answer->deleteLater();
+            setFinished(true);
+            emit finished();
+        });
+    }
+    ~SvgReply() override
+    {
+        if (m_answer)
+            m_answer->deleteLater();
+    }
+    void abort() override
+    {
+        if (m_answer)
+            m_answer->abort();
+    }
+    bool isSequential() const override { return true; }
+    qint64 bytesAvailable() const override { return m_data.size() - m_read + QIODevice::bytesAvailable(); }
+
+protected:
+    qint64 readData(char *to, qint64 max) override
+    {
+        const int n = int(qMin(max, qint64(m_data.size() - m_read)));
+        memcpy(to, m_data.constData() + m_read, size_t(n));
+        m_read += n;
+        return n;
+    }
+
+private:
+    QPointer<QNetworkReply> m_answer;
+    QByteArray m_data;
+    int m_read = 0;
+};
+
 class ImageNetwork : public QNetworkAccessManager
 {
 public:
@@ -40,6 +93,7 @@ protected:
         setNetworkAccessible(Accessible); // see Http::manager()
         QNetworkRequest r(original);
         r.setRawHeader("User-Agent", Http::userAgent().toUtf8());
+        bool talk = false;
         QMutexLocker lock(&imageMutex);
         if (!imageServer.isEmpty() && r.url().toEncoded().startsWith(imageServer)) {
             r.setRawHeader("Authorization", imageAuthorization);
@@ -47,8 +101,10 @@ protected:
             r.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
             r.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
             r.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferCache);
+            talk = r.url().path().contains(QLatin1String("/apps/spreed/"));
         }
-        return QNetworkAccessManager::createRequest(op, r, data);
+        QNetworkReply *reply = QNetworkAccessManager::createRequest(op, r, data);
+        return talk ? new SvgReply(reply, this) : reply;
     }
 };
 
@@ -79,6 +135,18 @@ QNetworkAccessManager *ImageNetworkFactory::create(QObject *parent)
     cache->setMaximumCacheSize(200 * 1024 * 1024);
     nam->setCache(cache);
     return nam;
+}
+
+QByteArray ImageNetworkFactory::withoutPercent(const QByteArray &svg)
+{
+    if (!svg.left(1000).contains("<svg"))
+        return svg; // a photo
+    QString text = QString::fromUtf8(svg);
+    const int size = QRegularExpression(QStringLiteral("<svg[^>]*\\swidth=\"(\\d+)\"")).match(text).captured(1).toInt();
+    const QRegularExpression percent(QStringLiteral("=\"(\\d+)%\""));
+    for (auto m = percent.match(text); size && m.hasMatch(); m = percent.match(text))
+        text.replace(m.capturedStart(), m.capturedLength(), QStringLiteral("=\"%1\"").arg(m.captured(1).toInt() * size / 100));
+    return text.toUtf8();
 }
 
 void ImageNetworkFactory::setCredentials(const QString &server, const QByteArray &authorization)

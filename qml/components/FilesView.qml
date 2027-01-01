@@ -68,6 +68,8 @@ Item {
             readonly property string title: page.title
             visible: page.heading
             height: visible ? pageHeader.height : 0
+            // A list from the cache is there before the title has its height, and would hide it.
+            onHeightChanged: if (list.contentY <= 0) list.positionViewAtBeginning()
             PageHeader { id: pageHeader; title: parent.title }
         }
 

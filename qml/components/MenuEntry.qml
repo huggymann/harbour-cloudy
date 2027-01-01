@@ -16,6 +16,7 @@ ListItem {
         highlighted: item.highlighted
     }
     Label {
+        textFormat: Text.PlainText
         id: label
         anchors {
             left: image.right

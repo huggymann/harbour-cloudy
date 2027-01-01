@@ -145,6 +145,8 @@ class ImageNetworkFactory : public QQmlNetworkAccessManagerFactory
 {
 public:
     QNetworkAccessManager *create(QObject *parent) override;
+    // Talk's pictures give sizes in percent, which Qt 5.6 reads as plain numbers.
+    static QByteArray withoutPercent(const QByteArray &svg);
     static void setCredentials(const QString &server, const QByteArray &authorization);
     static void clearCache(); // of all accounts: they share it
 };

@@ -41,5 +41,10 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - Qt 5.6 with `FollowRedirectsAttribute` would send the Authorization header to other hosts.
 - A `//%` comment between a brace-less `if` and its statement is not seen by `lupdate`.
 - Sailfish's browser (Gecko 91) has no `structuredClone`: the login form of Nextcloud 34 stays blank.
+- WebDAV reports maintenance (503) only in the body: `ServerMaintenanceMode`; OCS has a header.
+- Qt's text editor turns CRLF into LF and non-breaking spaces into spaces.
+- `~QNetworkAccessManager` deletes every reply below it: one reply must not own another.
+- Silica's `Label` interprets markup: text from the server needs `textFormat: Text.PlainText`.
+- A list from the cache is there before the header has its height: see `FilesView`'s header.
 - `devel-su` takes the command as arguments, not as `-c "…"`.
 - Sailjail: `OrganizationName=org.cloudy`, `ApplicationName=harbour-cloudy`, as in `main.cpp`.

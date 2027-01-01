@@ -45,7 +45,7 @@ scratch for Sailfish OS.
 
 > [!IMPORTANT]
 > Cloudy is **unofficial and not affiliated with Nextcloud GmbH**, **made with AI**, and **comes
-> with no warranty**. It is a first version: keep a backup of files you can't lose.
+> with no warranty**. Keep a backup of files you can't lose.
 
 ## Screenshots
 
@@ -98,7 +98,7 @@ Nextcloud's dashboard; photos and videos by month; albums to create and fill. Te
 personal files have their own lists.
 
 **Transfers**: photos, videos, music, documents or any file. Large files go in parts and continue
-where they stopped. If a name is taken, you choose: replace or keep both. Wi-Fi only if you like.
+where they stopped; without a network they wait and go on by themselves. If a name is taken, you choose: replace or keep both. Wi-Fi only if you like.
 Downloads are in `Downloads/Cloudy`, for every app to use.
 
 **Viewing**: pictures with swipe and zoom, video and music without downloading, text files with

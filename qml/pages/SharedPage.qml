@@ -10,6 +10,7 @@ Page {
     property int waiting
 
     function load() {
+        if (waiting > 0) return // or its answers would be in the list twice
         list.clear()
         fetch("true")
         fetch("false")

@@ -807,5 +807,9 @@
         <source>Server not reached. Goes on by itself</source>
         <translation>Server nicht erreicht. Geht von selbst weiter</translation>
     </message>
+    <message id="cloudy-comments-none">
+        <source>No comments</source>
+        <translation>Keine Kommentare</translation>
+    </message>
 </context>
 </TS>

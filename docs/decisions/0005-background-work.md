@@ -10,5 +10,6 @@ framework would need a second package outside the Store.
 
 **Consequences.** The queue is stored in SQLite and continues at the next start; interrupted
 chunked uploads continue where they stopped. Auto upload catches up when Cloudy is opened, and
-the settings page says so. While something is transferred, Cloudy keeps the phone from
+the settings page says so. It looks where the camera saves: `Pictures/Camera` and `Videos/Camera` in
+the home folder and on memory cards. While something is transferred, Cloudy keeps the phone from
 suspending.

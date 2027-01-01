@@ -55,8 +55,8 @@ Not planned for 1.0, and why:
 QML (Silica pages, cover)                qml/
    │  context properties, models
 C++14 on Qt 5.6                          src/
-   ├─ AccountStore    accounts; app passwords in Sailfish Secrets (ADR 0003)
-   ├─ LoginFlow       login flow v2, app password check
+   ├─ Accounts        accounts; login flow v2, app password check
+   ├─ SecretStore     app passwords in Sailfish Secrets (ADR 0003)
    ├─ Client          authenticated WebDAV and OCS requests for one account
    ├─ DavParser       multistatus XML → file entries (pure, unit tested)
    ├─ FileModel       one list: folder, favourites, recent, media, search, trash; cached
@@ -69,7 +69,8 @@ Decisions: [0001 stack](decisions/0001-stack.md) · [0002 look](decisions/0002-l
 [0003 credentials](decisions/0003-credentials.md) ·
 [0004 server interfaces](decisions/0004-server-interfaces.md) ·
 [0005 background work](decisions/0005-background-work.md) ·
-[0006 one package](decisions/0006-one-package.md)
+[0006 one package](decisions/0006-one-package.md) ·
+[0007 Sailfish's services](decisions/0007-sailfish-services.md)
 
 ## 3. Stages
 
@@ -88,6 +89,9 @@ against a Nextcloud test server in Docker, and a commit.
 | 7 | README, screenshots, CI, release workflow, Store and Chum checklists | CI green for three architectures | done; first release 0.1.0 |
 | 8 | Dashboard, media by month, albums, team folders, personal files | Tested against a server and seen on the phone | done; release 0.2.0 |
 | 9 | Main screen to swipe through, new dashboard as the start | Every screen reachable by swiping on the phone | done; release 0.3.0 |
+| 10 | Review: own files on the phone are safe, Sailfish's guidelines and services, speed | Each bug found has a test | done; release 0.4.0 |
+| 11 | Share from other apps to Cloudy | A shared file is on the server | done; release 0.5.0 |
+| 12 | Second review: waiting for the server, text files, logout, lists | Each bug found has a test or was seen fixed on the phone | done; release 1.0.0 |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

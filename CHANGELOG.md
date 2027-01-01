@@ -3,6 +3,27 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [1.0.0] - 2027-01-01
+
+- **Transfers wait** while the server can't be reached or is being updated, and go on by themselves.
+  They used to fail for good after a minute without a network
+- Fixed: editing a text file changed all its Windows line endings. They stay now. Files with other
+  characters the editor would change, such as non-breaking spaces, open read only and say why
+- Fixed: Media stopped after the first 500 pictures if a hidden file was among them
+- Fixed: a file restored from the bin showed up in its folder only after a refresh
+- Fixed: after logging out, unfinished transfers and the setting for automatic upload stayed on the
+  phone
+- Fixed: a folder opened for the second time was scrolled past its title
+- Fixed: pictures of some Talk conversations on the dashboard were tiny
+- Fixed: without a connection at the start, parts of the menu were missing until Cloudy was started
+  again. They, the dashboard and the lists now come by themselves when the server answers
+- Fixed: changing a share between reading and editing took away the right to share further
+- Fixed: names with HTML in them are shown as they are
+- Automatic upload also takes photos and videos the camera saves on a memory card
+- "Transfer on Wi-Fi only" also waits on connections of an unknown kind, such as 5G
+- Long error messages are notifications, so that they are no longer cut off
+- Transfers lists the newest 100 finished ones
+
 ## [0.5.0] - 2027-01-01
 
 - **Share to Cloudy**: "Share" in other apps, such as the gallery, uploads to a folder you choose

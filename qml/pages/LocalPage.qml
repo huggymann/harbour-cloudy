@@ -38,12 +38,14 @@ Page {
                 anchors.verticalCenter: parent.verticalCenter
                 Label {
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: modelData.name
                     truncationMode: TruncationMode.Fade
                     highlighted: item.highlighted
                 }
                 Label {
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: modelData.path.substring(0, modelData.path.lastIndexOf("/")) + "/ · " + Format.formatFileSize(modelData.size)
                     truncationMode: TruncationMode.Fade
                     font.pixelSize: Theme.fontSizeExtraSmall

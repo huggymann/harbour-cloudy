@@ -22,10 +22,12 @@ Page {
         Component.onCompleted: refresh()
     }
     SilicaListView {
+        id: list
         anchors.fill: parent
         model: folders
         header: Column {
             width: parent.width
+            onHeightChanged: if (list.contentY <= 0) list.positionViewAtBeginning() // see FilesView
             PageHeader {
                 title: page.heading !== "" ? page.heading
                        //% "Upload to"

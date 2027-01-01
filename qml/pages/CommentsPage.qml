@@ -8,9 +8,12 @@ Page {
 
     property var entry
     property var comments: []
+    property bool busy: true
+    property bool sending
 
     function load() {
         cloud.comments(page, entry.fileId, function(error, data) {
+            busy = false
             app.report(error)
             if (!error) comments = data
         })
@@ -36,6 +39,7 @@ Page {
                 anchors { left: avatar.right; leftMargin: Theme.paddingMedium; right: parent.right; rightMargin: Theme.horizontalPageMargin }
                 Label {
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: modelData.author + " · " + Format.formatDate(modelData.date, Formatter.DurationElapsed)
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: Theme.secondaryColor
@@ -43,6 +47,11 @@ Page {
                 }
                 Label { width: parent.width; text: modelData.text; textFormat: Text.PlainText; wrapMode: Text.Wrap }
             }
+        }
+        ViewPlaceholder {
+            enabled: page.comments.length === 0 && !page.busy
+            //% "No comments"
+            text: qsTrId("cloudy-comments-none")
         }
         VerticalScrollDecorator {}
     }
@@ -53,11 +62,15 @@ Page {
         //% "Write a comment"
         placeholderText: qsTrId("cloudy-comments-write")
         labelVisible: false
-        EnterKey.enabled: text.trim() !== ""
+        EnterKey.enabled: text.trim() !== "" && !page.sending
         EnterKey.iconSource: "image://theme/icon-m-send"
-        EnterKey.onClicked: cloud.addComment(page, page.entry.fileId, text.trim(), function(error) {
-            app.report(error)
-            if (!error) { field.text = ""; page.load() }
-        })
+        EnterKey.onClicked: {
+            page.sending = true
+            cloud.addComment(page, page.entry.fileId, text.trim(), function(error) {
+                page.sending = false
+                app.report(error)
+                if (!error) { field.text = ""; page.load() }
+            })
+        }
     }
 }

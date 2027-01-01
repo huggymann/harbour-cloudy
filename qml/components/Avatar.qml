@@ -22,6 +22,7 @@ Item {
 
         Label {
             anchors.centerIn: parent
+            textFormat: Text.PlainText
             text: (avatar.name || avatar.user).charAt(0).toUpperCase()
             color: "white"
             font.pixelSize: parent.height / 2

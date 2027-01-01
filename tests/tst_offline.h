@@ -8,6 +8,9 @@
 #include <QSqlDatabase>
 #include <QSqlQuery>
 
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+
 #include "accounts.h"
 #include "autoupload.h"
 #include "client.h"
@@ -453,6 +456,41 @@ private slots:
         QCOMPARE(server.count("PROPFIND"), 1);
         client->restore(this, "/x.txt.d1", "/dir/x.txt", QJSValue());
         QTRY_COMPARE(server.count("PROPFIND"), 2);
+    }
+    void listComesBackWithTheServer()
+    {
+        server.goAway();
+        server.answer = [](const FakeRequest &) { return FakeServer::listing(FakeServer::entry("/a.txt", "\"1\"", 1)); };
+        FileModel model;
+        model.refresh();
+        QTRY_VERIFY(!model.busy());
+        QVERIFY(!model.error().isEmpty());
+        QVERIFY(server.comeBack());
+        client->refreshInfo(); // as after some seconds or when the network changes
+        QTRY_COMPARE(model.count(), 1);
+        QVERIFY(model.error().isEmpty());
+    }
+    void talkPictureIsDrawable()
+    {
+        const QByteArray svg = "<?xml version=\"1.0\"?><svg width=\"512\" height=\"512\"><rect width=\"100%\" height=\"100%\"/>"
+                               "<text x=\"50%\" y=\"330\">\xf0\x9f\x93\x9d 5%</text></svg>";
+        server.answer = [svg](const FakeRequest &r) {
+            return r.path.startsWith("/ocs") ? FakeServer::reply("200 OK", svg) : FakeServer::reply("404 Not Found");
+        };
+        ImageNetworkFactory factory;
+        QScopedPointer<QNetworkAccessManager> network(factory.create(nullptr));
+        const auto get = [&](const QString &path) {
+            QNetworkReply *reply = network->get(QNetworkRequest(QUrl(server.address() + path)));
+            QSignalSpy done(reply, &QNetworkReply::finished);
+            done.wait();
+            return reply;
+        };
+        QNetworkReply *reply = get("/ocs/v2.php/apps/spreed/api/v1/room/abc/avatar");
+        QCOMPARE(reply->error(), QNetworkReply::NoError);
+        QCOMPARE(reply->readAll(), QByteArray("<?xml version=\"1.0\"?><svg width=\"512\" height=\"512\"><rect width=\"512\" "
+                                              "height=\"512\"/><text x=\"256\" y=\"330\">\xf0\x9f\x93\x9d 5%</text></svg>"));
+        QCOMPARE(get("/index.php/apps/spreed/none")->error(), QNetworkReply::ContentNotFoundError);
+        QCOMPARE(ImageNetworkFactory::withoutPercent("\x89PNG =\"5%\""), QByteArray("\x89PNG =\"5%\""));
     }
     void asksAboutTheServerLater()
     {

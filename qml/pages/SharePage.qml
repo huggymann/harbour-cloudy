@@ -156,6 +156,7 @@ Page {
                 }
                 Label {
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: item.link ? (modelData.label
                                        //% "Public link"
                                        || qsTrId("cloudy-share-link")) : modelData.share_with_displayname

@@ -3,6 +3,10 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+- Fixed: a folder could not be removed from automatic upload, it was back after opening the page again
+
 ## [1.1.0] - 2027-01-01
 
 - **Certificates**: a server with a certificate of its own can be used after comparing its fingerprint.

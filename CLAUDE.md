@@ -48,6 +48,8 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - Qt's text editor turns CRLF into LF and non-breaking spaces into spaces.
 - `~QNetworkAccessManager` deletes every reply below it: one reply must not own another.
 - Silica's `Label` interprets markup: text from the server needs `textFormat: Text.PlainText`.
+- A `ContextMenu` in a `Component` is destroyed when it closes: a function for `remorseAction` written in it
+  never runs. It belongs to the row.
 - A list from the cache is there before the header has its height: see `FilesView`'s header.
 - `FolderSync` doesn't list a folder with a known ETag: whatever removes rows from `sync_files` must drop `sync_dirs`.
 - Qt has one global lock for TLS handshakes: a TLS server in a test needs its own thread.

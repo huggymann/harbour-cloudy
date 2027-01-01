@@ -43,16 +43,18 @@ Page {
             contentHeight: Theme.itemSizeMedium
             onClicked: page.open(modelData.id)
             menu: modelData.source === "camera" ? null : menu
+            // Not in the menu: that is gone when the time is up, and a function of its own with it.
+            function remove() {
+                var rule = modelData.id
+                //% "Remove from this list"
+                remorseAction(qsTrId("cloudy-auto-remove"), function() { autoUpload.remove(rule) })
+            }
             Component {
                 id: menu
                 ContextMenu {
                     MenuItem {
-                        //% "Remove from this list"
                         text: qsTrId("cloudy-auto-remove")
-                        onClicked: {
-                            var rule = modelData.id
-                            item.remorseAction(text, function() { autoUpload.remove(rule) })
-                        }
+                        onClicked: item.remove()
                     }
                 }
             }

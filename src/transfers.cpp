@@ -85,7 +85,7 @@ Transfers::Transfers(Client *client, Settings *settings, Network *network, QObje
                           "etag TEXT, fileid TEXT, chunks TEXT, replace INTEGER)"));
     q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS files (account TEXT, remote TEXT, local TEXT, etag TEXT, "
                           "size INTEGER, mtime INTEGER DEFAULT 0, PRIMARY KEY (account, remote))"));
-    if (!m_db.record(QStringLiteral("files")).contains(QStringLiteral("mtime"))) // before 0.3.3
+    if (!m_db.record(QStringLiteral("files")).contains(QStringLiteral("mtime"))) // before 0.4.0
         q.exec(QStringLiteral("ALTER TABLE files ADD COLUMN mtime INTEGER DEFAULT 0"));
 
     m_retry.setSingleShot(true);

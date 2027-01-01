@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [0.4.0] - 2027-01-01
 
 - Fixed: a downloaded file that you edited on the phone could be replaced by the server's version.
   Yours now stays, and the server's is saved beside it under a new name. The same goes for files in
@@ -18,7 +18,8 @@ versions follow [Semantic Versioning](https://semver.org).
 - The cover has a search action
 - "New" in the menu of a folder makes a folder or a text file
 - Removing a file from the phone can be undone for a few seconds
-- Faster: opening a photo out of a long list; many files at once are queued in one step, long lists are read more quickly, and many
+- Fixed: long Talk messages ran out of their card on the dashboard
+- Faster: opening a photo out of a long list, queueing many files at once, reading long lists; many
   changes lead to one refresh
 
 ## [0.3.2] - 2026-12-24

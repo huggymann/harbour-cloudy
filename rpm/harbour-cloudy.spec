@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 Name:       harbour-cloudy
 Summary:    Unofficial client for Nextcloud
-Version:    0.3.2
+Version:    0.4.0
 Release:    1
 License:    GPLv3
 URL:        https://github.com/huggymann/harbour-cloudy
@@ -69,6 +69,9 @@ desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/application
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Jan 01 2027 Cloudy contributors - 0.4.0-1
+- Edited files stay, broken downloads continue, search on the cover
+
 * Thu Dec 24 2026 Cloudy contributors - 0.3.2-1
 - Login: help when the page in the browser stays empty
 

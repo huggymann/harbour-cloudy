@@ -11,13 +11,18 @@ Page {
     property string error
     property bool loading: true
     property bool editable
+    property bool crlf // line endings of Windows, which the editor doesn't know
+    property bool fragile // the editor would change more than the user does
+    property bool saving
     readonly property bool changed: !loading && area.text !== saved
 
     backNavigation: !changed
 
     function save() {
         var text = area.text
-        cloud.saveText(page, entry.path, etag, text, function(error, etag) {
+        saving = true
+        cloud.saveText(page, entry.path, etag, text, crlf, function(error, etag) {
+            saving = false
             app.report(error)
             if (error)
                 return
@@ -30,9 +35,11 @@ Page {
         page.error = error
         if (!error) {
             page.etag = data.etag
-            page.editable = data.editable && page.entry.permissions.indexOf("W") >= 0
+            page.crlf = data.crlf
             area.text = data.text
             page.saved = area.text
+            page.fragile = !data.editable || area.text !== data.text
+            page.editable = !page.fragile && page.etag !== "" && page.entry.permissions.indexOf("W") >= 0
         }
         page.loading = false
     })
@@ -42,7 +49,7 @@ Page {
         contentHeight: column.height
 
         PullDownMenu {
-            enabled: page.changed
+            enabled: page.changed && !page.saving
             visible: enabled
             MenuItem {
                 //% "Discard changes"
@@ -62,6 +69,16 @@ Page {
                 title: page.entry.name
                 //% "Changed. Pull down to save"
                 description: page.changed ? qsTrId("cloudy-text-changed") : ""
+            }
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                visible: page.fragile
+                //% "Read only: saving would change special characters or line endings in this file"
+                text: qsTrId("cloudy-text-fragile")
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
             }
             TextArea {
                 id: area

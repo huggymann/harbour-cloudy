@@ -47,6 +47,8 @@ int main(int argc, char *argv[])
     FileModel::setShared(&client, &settings);
     Transfers transfers(&client, &settings, &network);
     AutoUpload autoUpload(&client, &settings, &transfers);
+    QObject::connect(&accounts, &Accounts::removed, &transfers, &Transfers::removeAccount);
+    QObject::connect(&network, &Network::changed, &client, &Client::completeInfo);
     qmlRegisterType<FileModel>("harbour.cloudy", 1, 0, "FileModel");
 
     ImageNetworkFactory images; // outlives the view
@@ -54,7 +56,6 @@ int main(int argc, char *argv[])
     view->engine()->setNetworkAccessManagerFactory(&images);
     QQmlContext *ctx = view->rootContext();
     ctx->setContextProperty(QStringLiteral("settings"), &settings);
-    ctx->setContextProperty(QStringLiteral("network"), &network);
     ctx->setContextProperty(QStringLiteral("cloud"), &client);
     ctx->setContextProperty(QStringLiteral("accounts"), &accounts);
     ctx->setContextProperty(QStringLiteral("transfers"), &transfers);

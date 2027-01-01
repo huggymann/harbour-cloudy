@@ -20,7 +20,7 @@ Item {
     function open(entry) {
         if (entry.isDir) {
             if (entry.encrypted)
-                //% "This folder is end-to-end encrypted. Cloudy can't open it"
+                //% "End-to-end encrypted. Cloudy can't open it"
                 app.report(qsTrId("cloudy-files-encrypted"))
             else
                 pageStack.push(Qt.resolvedUrl("../pages/FilesPage.qml"), { path: entry.path, title: entry.name })
@@ -165,7 +165,8 @@ Item {
                         onClicked: {
                             var from = model.entry.path
                             page.askName(text, model.entry.name, function(name) {
-                                cloud.move(page, from, from.substring(0, from.lastIndexOf("/") + 1) + name, app.report)
+                                if (name !== from.substring(from.lastIndexOf("/") + 1))
+                                    cloud.move(page, from, from.substring(0, from.lastIndexOf("/") + 1) + name, app.report)
                             })
                         }
                     }

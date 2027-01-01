@@ -26,9 +26,10 @@ public:
     void setEnabled(bool on);
     QString folder() const { return QStringLiteral("/InstantUpload"); } // as in the Android app
 
-    Q_INVOKABLE void scan();
+    void scan();
 
     int settle = 10000; // ms without a change until a file counts as completely written
+    QString cards = QStringLiteral("/run/media"); // where memory cards are mounted
 
     // Files in `dirs` changed after `since` and before `until` (ms), oldest first.
     static QFileInfoList newFiles(const QStringList &dirs, qint64 since, qint64 until);
@@ -38,6 +39,7 @@ signals:
 
 private:
     QString key(const char *name) const;
+    QStringList folders() const; // where the camera saves
     void watch(const QStringList &dirs);
 
     Client *m_client;

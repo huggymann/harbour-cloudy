@@ -100,6 +100,8 @@ Client::Client(QObject *parent)
     : QObject(parent)
     , m_color(DefaultColor)
 {
+    m_infoLater.setSingleShot(true);
+    connect(&m_infoLater, &QTimer::timeout, this, &Client::completeInfo);
 }
 
 void Client::setAccount(const QString &id, const QString &server, const QString &user,
@@ -117,6 +119,8 @@ void Client::setAccount(const QString &id, const QString &server, const QString 
     m_quotaUsed = m_quotaTotal = 0;
     ImageNetworkFactory::setCredentials(server, m_password);
     m_rejected = false;
+    m_infoMissing = false;
+    m_infoLater.stop();
     emit accountChanged();
     emit infoChanged();
     if (ready())
@@ -206,7 +210,7 @@ QString Client::errorText(QNetworkReply *reply)
         return qtTrId("cloudy-err-notfound");
     case 405:
     case 412:
-        //% "Something with this name already exists, or it was changed on the server"
+        //% "Already there, or changed on the server"
         return qtTrId("cloudy-err-exists");
     case 423:
         //% "The file is locked"
@@ -324,12 +328,14 @@ void Client::setFavorite(QObject *page, const QString &path, bool on, const QJSV
     simple("PROPPATCH", request(davUrl(filesRoot() + path)), body, page, {Dav::parentPath(path)}, callback);
 }
 
-void Client::restore(QObject *page, const QString &path, const QJSValue &callback)
+void Client::restore(QObject *page, const QString &path, const QString &originalPath, const QJSValue &callback)
 {
     QNetworkRequest r = request(davUrl(trashRoot() + path));
     r.setRawHeader("Destination", davUrl(QStringLiteral("/remote.php/dav/trashbin/") + m_user
                                          + QStringLiteral("/restore") + path).toEncoded());
-    simple("MOVE", r, QByteArray(), page, {QStringLiteral("trash"), QString()}, callback);
+    simple("MOVE", r, QByteArray(), page,
+           // The root: where it goes if its folder is gone.
+           {QStringLiteral("trash"), Dav::parentPath(originalPath), QStringLiteral("/")}, callback);
 }
 
 void Client::removeFromTrash(QObject *page, const QString &path, const QJSValue &callback)
@@ -434,27 +440,39 @@ void Client::addToAlbum(QObject *page, const QString &filePath, const QString &a
     });
 }
 
+QVariantMap Client::readText(const QByteArray &data)
+{
+    QString text = QString::fromUtf8(data);
+    // Saving would destroy anything that isn't UTF-8.
+    const bool editable = text.toUtf8() == data;
+    const int lines = text.count(QLatin1Char('\n'));
+    // Only if every line ends that way, or saving could not bring it back.
+    const bool crlf = lines > 0 && text.count(QLatin1String("\r\n")) == lines && text.count(QLatin1Char('\r')) == lines;
+    if (crlf)
+        text.remove(QLatin1Char('\r'));
+    return {{QStringLiteral("text"), text}, {QStringLiteral("editable"), editable}, {QStringLiteral("crlf"), crlf}};
+}
+
 void Client::loadText(QObject *page, const QString &path, const QJSValue &callback)
 {
     send("GET", request(davUrl(filesRoot() + path)), QByteArray(), page, [callback](QNetworkReply *reply) {
-        QString error = errorText(reply);
-        const QByteArray data = reply->readAll();
-        const QString text = QString::fromUtf8(data);
-        // Saving would destroy anything that isn't UTF-8.
-        const bool editable = text.toUtf8() == data;
-        callBack(callback, error, QVariantMap{{QStringLiteral("text"), text}, {QStringLiteral("editable"), editable},
-                                              {QStringLiteral("etag"), QString::fromLatin1(reply->rawHeader("ETag"))}});
+        QVariantMap data = readText(reply->readAll());
+        data.insert(QStringLiteral("etag"), QString::fromLatin1(reply->rawHeader("ETag")));
+        callBack(callback, errorText(reply), data);
     });
 }
 
 void Client::saveText(QObject *page, const QString &path, const QString &etag, const QString &text,
-                      const QJSValue &callback)
+                      bool crlf, const QJSValue &callback)
 {
+    QString content = text;
+    if (crlf)
+        content.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
     QNetworkRequest r = request(davUrl(filesRoot() + path));
     r.setRawHeader("If-Match", etag.toUtf8());
     r.setRawHeader("Content-Type", "application/octet-stream");
     const QPointer<QObject> guard(page);
-    send("PUT", r, text.toUtf8(), this, [this, guard, path, callback](QNetworkReply *reply) {
+    send("PUT", r, content.toUtf8(), this, [this, guard, path, callback](QNetworkReply *reply) {
         if (ok(reply))
             emit folderChanged(Dav::parentPath(path));
         if (guard)
@@ -561,13 +579,31 @@ QString Client::avatarUrl(const QString &user, int size) const
         .arg(QString::fromLatin1(QUrl::toPercentEncoding(user)), QString::number(size));
 }
 
+void Client::completeInfo()
+{
+    if (m_infoMissing && ready() && !m_rejected)
+        refreshInfo();
+}
+
 void Client::refreshInfo()
 {
-    const auto get = [this](const QString &path, std::function<void(const QJsonObject &)> use) {
+    m_infoMissing = false;
+    m_infoLater.stop();
+    // Without the answers most functions stay hidden.
+    const auto missing = [this](QNetworkReply *reply) {
+        if (ok(reply))
+            return false;
+        if (status(reply) < 400 || status(reply) >= 500) {
+            m_infoMissing = true;
+            m_infoLater.start(infoPause);
+        }
+        return true;
+    };
+    const auto get = [this, missing](const QString &path, std::function<void(const QJsonObject &)> use) {
         QUrl url = davUrl(QStringLiteral("/ocs/v2.php/cloud/") + path);
         url.setQuery(QStringLiteral("format=json"));
-        send("GET", request(url), QByteArray(), this, [this, use](QNetworkReply *reply) {
-            if (!ok(reply))
+        send("GET", request(url), QByteArray(), this, [this, use, missing](QNetworkReply *reply) {
+            if (missing(reply))
                 return;
             use(QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("ocs")).toObject()
                     .value(QStringLiteral("data")).toObject());
@@ -583,8 +619,8 @@ void Client::refreshInfo()
     });
     QUrl url = davUrl(QStringLiteral("/ocs/v2.php/core/navigation/apps"));
     url.setQuery(QStringLiteral("format=json"));
-    send("GET", request(url), QByteArray(), this, [this](QNetworkReply *reply) {
-        if (!ok(reply))
+    send("GET", request(url), QByteArray(), this, [this, missing](QNetworkReply *reply) {
+        if (missing(reply))
             return;
         m_apps.clear();
         for (const QJsonValue &app : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("ocs"))

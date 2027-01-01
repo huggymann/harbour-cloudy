@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QSqlError>
@@ -23,6 +24,7 @@
 
 namespace {
 
+const int KeepDone = 100; // finished transfers in the list
 const qint64 Chunk = 10 * 1024 * 1024; // the server takes 5 MB to 5 GB, at most 10000 of them
 
 // A window of a file as the body of one chunk, so that nothing is held in memory.
@@ -55,6 +57,13 @@ private:
 QByteArray mtime(const QString &path)
 {
     return QByteArray::number(QFileInfo(path).lastModified().toMSecsSinceEpoch() / 1000);
+}
+
+// The server is being updated. WebDAV says so in the answer's body, the rest in a header.
+bool inMaintenance(QNetworkReply *reply)
+{
+    return Client::status(reply) == 503
+        && (reply->hasRawHeader("X-Nextcloud-Maintenance-Mode") || reply->peek(4096).contains("ServerMaintenanceMode"));
 }
 
 bool run(QSqlQuery &q)
@@ -91,18 +100,18 @@ Transfers::Transfers(Client *client, Settings *settings, Network *network, QObje
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &Transfers::next);
     connect(m_client, &Client::accountChanged, this, &Transfers::load);
-    connect(m_network, &Network::changed, this, [this]() {
+    const auto reconsider = [this]() {
         if (paused() && m_current)
             stop();
-        next();
-        emit changed();
-    });
-    connect(m_settings, &Settings::wifiOnlyChanged, this, [this]() {
-        if (paused() && m_current)
-            stop();
-        next();
-        emit changed();
-    });
+        wake();
+    };
+    connect(m_network, &Network::changed, this, reconsider);
+    connect(m_settings, &Settings::wifiOnlyChanged, this, reconsider);
+    if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance()))
+        connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive)
+                wake();
+        });
 }
 
 Transfers::~Transfers()
@@ -176,10 +185,16 @@ double Transfers::progress() const
 void Transfers::load()
 {
     stop();
-    m_attempts = 0;
+    m_attempts = m_waits = 0;
     beginResetModel();
     m_items.clear();
     QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("DELETE FROM transfers WHERE account = ? AND state = 'done' AND id NOT IN (SELECT id FROM "
+                             "transfers WHERE account = ? AND state = 'done' ORDER BY id DESC LIMIT ?)"));
+    q.addBindValue(m_client->accountId());
+    q.addBindValue(m_client->accountId());
+    q.addBindValue(KeepDone);
+    run(q);
     q.prepare(QStringLiteral("SELECT id, upload, local, remote, size, state, error, etag, fileid, chunks, replace "
                              "FROM transfers WHERE account = ? ORDER BY id"));
     q.addBindValue(m_client->accountId());
@@ -368,7 +383,7 @@ void Transfers::cancel(int row)
         m_client->send("DELETE", m_client->request(m_client->davUrl(chunkRoot(t))), QByteArray(), this,
                        [](QNetworkReply *) {});
     forget(t.id);
-    next();
+    wake();
 }
 
 void Transfers::retry(int row)
@@ -380,8 +395,7 @@ void Transfers::retry(int row)
     t.error.clear();
     save(t);
     touch(t.id);
-    emit changed();
-    next();
+    wake();
 }
 
 void Transfers::resolve(int row, const QString &choice)
@@ -399,8 +413,7 @@ void Transfers::resolve(int row, const QString &choice)
     t.error.clear();
     save(t);
     touch(t.id);
-    emit changed();
-    next();
+    wake();
 }
 
 void Transfers::clearFinished()
@@ -409,6 +422,20 @@ void Transfers::clearFinished()
         if (m_items.at(i).state == QLatin1String("done"))
             forget(m_items.at(i).id);
     }
+}
+
+void Transfers::removeAccount(const QString &account)
+{
+    beginWrite();
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT local, etag FROM transfers WHERE account = ? AND upload = 0 AND state != 'done'"));
+    q.addBindValue(account);
+    run(q);
+    while (q.next())
+        QFile::remove(partPath(q.value(0).toString(), q.value(1).toString()));
+    q.prepare(QStringLiteral("DELETE FROM transfers WHERE account = ?"));
+    q.addBindValue(account);
+    run(q);
 }
 
 // --- the copies on the phone
@@ -521,6 +548,7 @@ void Transfers::next()
         t.state = QStringLiteral("active");
         t.done = 0;
         m_current = t.id;
+        m_answered = false;
         touch(t.id);
         emit changed();
         if (t.upload)
@@ -529,6 +557,14 @@ void Transfers::next()
             startDownload(&t);
         return;
     }
+}
+
+void Transfers::wake()
+{
+    m_retry.stop();
+    m_waits = 0;
+    emit changed();
+    next();
 }
 
 void Transfers::stop()
@@ -585,12 +621,21 @@ void Transfers::failReply(int id, QNetworkReply *reply)
         m_client->reject();
         return;
     }
-    // The network went away, perhaps in the middle of a good answer, or the server is busy: wait
-    // and go on where it stopped.
-    if ((code == 0 || (code >= 200 && code < 300) || code == 423 || code == 429 || code == 502 || code == 503 || code == 504) && m_attempts < 5) {
+    // Not reached at all, or down for an update: no fault of this file. That can take hours, and
+    // everything else would fail as well.
+    const bool untrusted = reply->error() == QNetworkReply::SslHandshakeFailedError;
+    if ((code == 0 && !m_answered && !untrusted) || inMaintenance(reply)) {
+        stop();
+        m_retry.start(qMin(pause << qMin(++m_waits, 10), 5 * 60 * 1000));
+        emit changed();
+        return;
+    }
+    // The network went away in the middle, or the server is busy: wait and go on where it stopped.
+    if ((code == 0 || (code >= 200 && code < 300) || code == 423 || code == 429 || code == 502 || code == 503 || code == 504)
+        && m_attempts < 5) {
         const int attempt = ++m_attempts;
         stop();
-        m_retry.start(2000 << attempt);
+        m_retry.start(pause << attempt);
         return;
     }
     finish(id, QStringLiteral("failed"), Client::errorText(reply));
@@ -605,6 +650,11 @@ QNetworkReply *Transfers::watch(int id, QNetworkReply *reply, std::function<void
         if (id != m_current || reply != m_reply)
             return;
         m_reply = nullptr;
+        if (Client::status(reply)) {
+            m_answered = true;
+            if (!inMaintenance(reply))
+                m_waits = 0;
+        }
         done(reply);
     });
     return reply;
@@ -660,7 +710,7 @@ void Transfers::startDownload(Transfer *t)
         const int code = Client::status(reply);
         if (code == 412 || code == 416) {
             file->remove();
-            //% "The file was changed on the server. Refresh the folder and try again"
+            //% "Changed on the server. Refresh and try again"
             finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-changed"));
             return;
         }

@@ -53,6 +53,19 @@ void AutoUpload::setEnabled(bool on)
     scan();
 }
 
+QStringList AutoUpload::folders() const
+{
+    QStringList dirs{
+        QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + QStringLiteral("/Camera"),
+        QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + QStringLiteral("/Camera")};
+    // The camera can save to a memory card: <cards>/<user>/<card>/Pictures/Camera.
+    for (const QFileInfo &user : QDir(cards).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        for (const QFileInfo &card : QDir(user.filePath()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+            dirs << card.filePath() + QStringLiteral("/Pictures/Camera") << card.filePath() + QStringLiteral("/Videos/Camera");
+    }
+    return dirs;
+}
+
 void AutoUpload::watch(const QStringList &dirs)
 {
     for (const QString &dir : dirs) {
@@ -80,9 +93,7 @@ void AutoUpload::scan()
 {
     if (m_busy || !enabled() || m_client->rejected())
         return;
-    const QStringList dirs{
-        QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + QStringLiteral("/Camera"),
-        QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + QStringLiteral("/Camera")};
+    const QStringList dirs = folders();
     watch(dirs);
     const qint64 since = m_settings->store().value(key("since")).toLongLong();
     const qint64 now = QDateTime::currentMSecsSinceEpoch();

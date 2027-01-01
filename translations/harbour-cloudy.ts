@@ -40,7 +40,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-files-encrypted">
-        <source>This folder is end-to-end encrypted. Cloudy can&apos;t open it</source>
+        <source>End-to-end encrypted. Cloudy can&apos;t open it</source>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-files-title">
@@ -271,7 +271,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-err-exists">
-        <source>Something with this name already exists, or it was changed on the server</source>
+        <source>Already there, or changed on the server</source>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-err-locked">
@@ -602,7 +602,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-transfer-changed">
-        <source>The file was changed on the server. Refresh the folder and try again</source>
+        <source>Changed on the server. Refresh and try again</source>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-transfer-gone">
@@ -797,6 +797,14 @@
     </message>
     <message id="cloudy-transfer-kept-saved">
         <source>From the server: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-text-fragile">
+        <source>Read only: saving would change special characters or line endings in this file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-transfers-unreachable">
+        <source>Server not reached. Goes on by itself</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

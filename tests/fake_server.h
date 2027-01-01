@@ -11,7 +11,7 @@
 
 struct FakeRequest
 {
-    QByteArray verb, path, head;
+    QByteArray verb, path, head, body;
     QByteArray header(const QByteArray &name) const
     {
         for (const QByteArray &line : head.split('\n')) {
@@ -30,6 +30,15 @@ public:
     QList<FakeRequest> seen;
 
     QString address() const { return QStringLiteral("http://127.0.0.1:%1").arg(serverPort()); }
+    // Out of reach, and back again at the same address.
+    void goAway()
+    {
+        m_port = serverPort();
+        close();
+        for (QTcpSocket *socket : findChildren<QTcpSocket *>())
+            socket->abort();
+    }
+    bool comeBack() { return listen(QHostAddress::LocalHost, m_port); }
     int count(const QByteArray &verb) const
     {
         int n = 0;
@@ -61,7 +70,7 @@ protected:
     {
         auto *socket = new QTcpSocket(this);
         socket->setSocketDescriptor(handle);
-        struct State { QByteArray head; qint64 left = -1; bool done = false; };
+        struct State { QByteArray head, body; qint64 left = -1; bool done = false; };
         const auto state = QSharedPointer<State>::create();
         connect(socket, &QTcpSocket::readyRead, this, [this, socket, state]() {
             QByteArray data = socket->readAll();
@@ -74,20 +83,24 @@ protected:
                     return;
                 data = state->head.mid(end + 4);
                 state->head.truncate(end);
-                state->left = FakeRequest{{}, {}, state->head}.header("Content-Length").toLongLong();
+                state->left = FakeRequest{{}, {}, state->head, {}}.header("Content-Length").toLongLong();
             }
-            state->left -= data.size(); // the body itself is not kept
+            state->left -= data.size();
+            state->body += data;
             if (state->left > 0)
                 return;
             state->done = true;
             const QList<QByteArray> first = state->head.left(state->head.indexOf('\r')).split(' ');
-            const FakeRequest request{first.value(0), first.value(1), state->head};
+            const FakeRequest request{first.value(0), first.value(1), state->head, state->body};
             seen << request;
             socket->write(answer(request));
             socket->disconnectFromHost();
         });
         connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
     }
+
+private:
+    quint16 m_port = 0;
 };
 
 #endif

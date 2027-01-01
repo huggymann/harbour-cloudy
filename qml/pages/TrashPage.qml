@@ -32,7 +32,7 @@ Page {
                 MenuItem {
                     //% "Restore"
                     text: qsTrId("cloudy-trash-restore")
-                    onClicked: cloud.restore(page, model.entry.path, app.report)
+                    onClicked: cloud.restore(page, model.entry.path, model.entry.originalPath, app.report)
                 }
                 MenuItem {
                     //% "Delete for good"

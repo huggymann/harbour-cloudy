@@ -18,26 +18,18 @@ Network::Network(QObject *parent)
 void Network::update()
 {
     bool wifi = false;
-    bool cellular = false;
+    bool other = false;
     const auto active = m_manager->allConfigurations(QNetworkConfiguration::Active);
     for (const QNetworkConfiguration &c : active) {
-        switch (c.bearerTypeFamily()) {
-        case QNetworkConfiguration::BearerWLAN:
-        case QNetworkConfiguration::BearerEthernet:
+        const auto type = c.bearerTypeFamily();
+        if (type == QNetworkConfiguration::BearerWLAN || type == QNetworkConfiguration::BearerEthernet)
             wifi = true;
-            break;
-        case QNetworkConfiguration::Bearer2G:
-        case QNetworkConfiguration::Bearer3G:
-        case QNetworkConfiguration::Bearer4G:
-            cellular = true;
-            break;
-        default:
-            break;
-        }
+        else
+            other = true; // 2G to 4G, and what this Qt doesn't know, such as 5G
     }
     const bool online = m_manager->isOnline();
     // Wi-Fi wins when both are up: Sailfish routes through Wi-Fi then.
-    const bool mobile = online && cellular && !wifi;
+    const bool mobile = online && other && !wifi;
     if (online != m_online || mobile != m_mobile) {
         m_online = online;
         m_mobile = mobile;

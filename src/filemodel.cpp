@@ -99,6 +99,12 @@ bool FileModel::isFolder() const
     return m_view == QLatin1String("files") || m_view == QLatin1String("personal");
 }
 
+bool FileModel::isSearch() const
+{
+    return !isFolder() && m_view != QLatin1String("album") && m_view != QLatin1String("team")
+        && m_view != QLatin1String("trash") && m_view != QLatin1String("favorites");
+}
+
 QString FileModel::root() const
 {
     return m_view == QLatin1String("trash") ? client->trashRoot()
@@ -137,7 +143,7 @@ void FileModel::refresh()
     if (search && m_query.trimmed().isEmpty()) {
         m_all.clear();
         m_shown.clear();
-        m_loaded = false;
+        m_loaded = m_more = false;
         apply();
         emit stateChanged();
         return;
@@ -182,10 +188,11 @@ void FileModel::refresh()
         m_error = Client::errorText(r);
         if (m_error.isEmpty()) {
             const QByteArray xml = r->readAll();
+            const QString cache = cacheFile(); // a listener may raise the limit
             accept(xml, false);
             if (m_error.isEmpty() && !search) {
-                QDir().mkpath(QFileInfo(cacheFile()).path());
-                QSaveFile file(cacheFile());
+                QDir().mkpath(QFileInfo(cache).path());
+                QSaveFile file(cache);
                 if (file.open(QIODevice::WriteOnly) && file.write(xml) == xml.size())
                     file.commit();
             }
@@ -198,8 +205,10 @@ void FileModel::refresh()
 
 void FileModel::accept(const QByteArray &xml, bool fromCache)
 {
-    if (m_loaded && xml == m_shown)
+    if (m_loaded && xml == m_shown) {
+        m_more = !fromCache && isSearch() && m_all.size() >= m_limit;
         return;
+    }
     bool ok = false;
     QList<FileEntry> entries = Dav::parse(xml, root(), &ok);
     if (!ok) {
@@ -222,6 +231,8 @@ void FileModel::accept(const QByteArray &xml, bool fromCache)
         }
     }
     m_all = entries;
+    // Counted before hidden files are left out. A stored list is asked for again anyway.
+    m_more = !fromCache && isSearch() && m_all.size() >= m_limit;
     m_shown = xml;
     m_loaded = true;
     apply();

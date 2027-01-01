@@ -10,13 +10,11 @@ class QNetworkConfigurationManager;
 class Network : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(bool online READ online NOTIFY changed)
-    Q_PROPERTY(bool mobile READ mobile NOTIFY changed)
 public:
     explicit Network(QObject *parent = nullptr);
 
     bool online() const { return m_online; }
-    bool mobile() const { return m_mobile; }
+    bool mobile() const { return m_mobile; } // online, but not through Wi-Fi or a cable
 
 signals:
     void changed();

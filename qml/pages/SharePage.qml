@@ -90,8 +90,9 @@ Page {
                           ? qsTrId("cloudy-share-makeread")
                           //% "Allow editing"
                           : qsTrId("cloudy-share-allowedit")
-                    // read 1, change 2, create 4, delete 8, share 16
-                    onClicked: page.update(modelData, { permissions: item.canEdit ? 1 : page.entry.isDir ? 15 : 3 })
+                    // read 1, change 2, create 4, delete 8, share 16 (stays as it is)
+                    onClicked: page.update(modelData, { permissions: (item.canEdit ? 1 : page.entry.isDir ? 15 : 3)
+                                                                     | (item.link ? 0 : modelData.permissions & 16) })
                 }
                 MenuItem {
                     visible: item.link || modelData.share_type === 4

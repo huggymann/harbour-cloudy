@@ -357,6 +357,8 @@ void Accounts::remove(const QString &id)
     } else {
         store();
     }
+    m_settings->store().remove(QStringLiteral("autoupload-") + id);
+    emit removed(id);
     FileModel::clearCache(id);
     ImageNetworkFactory::clearCache();
     m_secrets->load(id); // then the password is revoked and deleted

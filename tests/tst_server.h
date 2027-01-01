@@ -212,9 +212,9 @@ private slots:
         QCOMPARE(call([&](const QJSValue &cb) { client->loadText(this, path, cb); }), QString());
         const QString etag = result.toMap().value("etag").toString();
         QVERIFY(result.toMap().value("text").toString() == "first" && result.toMap().value("editable").toBool());
-        QCOMPARE(call([&](const QJSValue &cb) { client->saveText(this, path, etag, "second", cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->saveText(this, path, etag, "second", false, cb); }), QString());
         // Changed since: must not be overwritten.
-        QVERIFY(!call([&](const QJSValue &cb) { client->saveText(this, path, etag, "third", cb); }).isEmpty());
+        QVERIFY(!call([&](const QJSValue &cb) { client->saveText(this, path, etag, "third", false, cb); }).isEmpty());
         const QString id = entry(path).value("fileId").toString();
         QCOMPARE(call([&](const QJSValue &cb) { client->versions(this, id, cb); }), QString());
         QVERIFY(!result.toList().isEmpty());
@@ -265,7 +265,7 @@ private slots:
                 deleted = list.get(i).value("path").toString();
         }
         QVERIFY(!deleted.isEmpty());
-        QCOMPARE(call([&](const QJSValue &cb) { client->restore(this, deleted, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->restore(this, deleted, path, cb); }), QString());
         QVERIFY(exists(path));
     }
     // Uses the example photos of a new account.

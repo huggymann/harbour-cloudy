@@ -37,7 +37,9 @@ ApplicationWindow {
     }
     // Shows a server error; use as the callback of file operations.
     function report(error) {
-        if (error)
+        if (error && error.length > 50) // a Notice has one line
+            tell("Cloudy", error)
+        else if (error)
             Notices.show(error, Notice.Long, Notice.Center)
     }
     // For more than the one line of a Notice; it can still be read later.

@@ -51,6 +51,7 @@ signals:
     void stateChanged();
     void loginChanged();
     void loggedIn();
+    void removed(const QString &id);
     void openBrowser(const QUrl &url);
 
 private:

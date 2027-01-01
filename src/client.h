@@ -12,6 +12,7 @@
 #include <QObject>
 #include <QQmlNetworkAccessManagerFactory>
 #include <QStringList>
+#include <QTimer>
 #include <QVariantMap>
 
 class QIODevice;
@@ -20,7 +21,6 @@ class QNetworkReply;
 class Client : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QString accountId READ accountId NOTIFY accountChanged)
     Q_PROPERTY(bool ready READ ready NOTIFY accountChanged)
     Q_PROPERTY(QString server READ server NOTIFY accountChanged)
     Q_PROPERTY(QString user READ user NOTIFY accountChanged)
@@ -79,7 +79,7 @@ public:
     Q_INVOKABLE void copy(QObject *page, const QString &from, const QString &to, const QJSValue &callback);
     Q_INVOKABLE void setFavorite(QObject *page, const QString &path, bool on, const QJSValue &callback);
     // Trash: `path` as in the trash listing. An empty path empties the trash.
-    Q_INVOKABLE void restore(QObject *page, const QString &path, const QJSValue &callback);
+    Q_INVOKABLE void restore(QObject *page, const QString &path, const QString &originalPath, const QJSValue &callback);
     Q_INVOKABLE void removeFromTrash(QObject *page, const QString &path, const QJSValue &callback);
     // The entry of one path, as in a listing.
     Q_INVOKABLE void stat(QObject *page, const QString &path, const QJSValue &callback);
@@ -94,10 +94,13 @@ public:
     Q_INVOKABLE void removeFromAlbums(QObject *page, const QString &path, const QJSValue &callback);
     // A photo that is already in the album is no error.
     Q_INVOKABLE void addToAlbum(QObject *page, const QString &filePath, const QString &album, const QJSValue &callback);
-    // Text files up to 1 MB. saveText replaces only the version with this ETag.
+    // Text files up to 1 MB: callback(error, {text, editable, crlf, etag}). Line endings of Windows
+    // (crlf) are removed for the editor and put back by saveText, which replaces only the version
+    // with this ETag.
     Q_INVOKABLE void loadText(QObject *page, const QString &path, const QJSValue &callback);
     Q_INVOKABLE void saveText(QObject *page, const QString &path, const QString &etag, const QString &text,
-                              const QJSValue &callback);
+                              bool crlf, const QJSValue &callback);
+    static QVariantMap readText(const QByteArray &data);
     // callback(error, [{text, author, user, date}])
     Q_INVOKABLE void comments(QObject *page, const QString &fileId, const QJSValue &callback);
     Q_INVOKABLE void addComment(QObject *page, const QString &fileId, const QString &text, const QJSValue &callback);
@@ -110,6 +113,9 @@ public:
     Q_INVOKABLE QString previewUrl(const QString &fileId, const QString &etag, int size, bool crop) const;
     Q_INVOKABLE QString avatarUrl(const QString &user, int size) const;
     Q_INVOKABLE void refreshInfo();
+    void completeInfo(); // asks again if the server could not be reached
+
+    int infoPause = 30000; // ms until then, if nothing else tells that the server is back
 
 signals:
     void accountChanged();
@@ -126,6 +132,8 @@ private:
     QString m_accountId, m_server, m_user, m_displayName, m_color;
     QByteArray m_password; // the Authorization header
     bool m_rejected = false;
+    bool m_infoMissing = false;
+    QTimer m_infoLater;
     QVariantMap m_capabilities;
     QStringList m_apps;
     double m_quotaUsed = 0;

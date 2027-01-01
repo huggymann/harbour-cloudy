@@ -84,6 +84,7 @@ private slots:
         QDir(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + "/Cloudy/u@127.0.0.1").removeRecursively();
         server.answer = [](const FakeRequest &) { return FakeServer::reply("404 Not Found"); };
         server.seen.clear();
+        transfers->pause = 2000;
         client->setAccount("offline" + QString::number(++n), server.address(), "u", "u", "secret");
         QTRY_COMPARE(server.seen.size(), 3); // what the client asks about the server
         server.seen.clear();
@@ -325,6 +326,151 @@ private slots:
         QCOMPARE(transfers->count(), 1);
         QTRY_COMPARE(transfers->openCount(), 0);
     }
+    void waitsUntilTheServerIsBack()
+    {
+        server.goAway();
+        serve("content");
+        transfers->pause = 5;
+        for (const char *name : {"/1.txt", "/2.txt", "/3.txt"})
+            transfers->download(file(name, "\"1\"", 7));
+        QTest::qWait(1500); // more than five tries
+        QCOMPARE(transfers->openCount(), 3);
+        QCOMPARE(transfers->problemCount(), 0);
+        QVERIFY(transfers->unreachable());
+        QVERIFY(server.comeBack());
+        QTRY_COMPARE_WITH_TIMEOUT(transfers->openCount(), 0, 10000); // by itself
+        QCOMPARE(transfers->problemCount(), 0);
+        QVERIFY(!transfers->unreachable());
+    }
+    void triesAtOnceAfterAChange()
+    {
+        server.goAway();
+        serve("content");
+        transfers->pause = 60000;
+        transfers->download(file("/1.txt", "\"1\"", 7));
+        QTRY_VERIFY(transfers->unreachable());
+        QVERIFY(server.comeBack());
+        settings->setWifiOnly(true);
+        settings->setWifiOnly(false); // as good as the network that is back
+        QTRY_COMPARE(last(), QString("done"));
+    }
+    void givesUpWhenItIsTheFile()
+    {
+        server.answer = [](const FakeRequest &r) { // takes the question, but never the file
+            return r.verb == "PUT" ? QByteArray() : FakeServer::reply("404 Not Found");
+        };
+        transfers->pause = 5;
+        write(dir.path() + "/never.txt", "x");
+        transfers->upload(QUrl::fromLocalFile(dir.path() + "/never.txt"), "/");
+        QTRY_COMPARE_WITH_TIMEOUT(last(), QString("failed"), 10000);
+        QCOMPARE(server.count("PROPFIND"), 6);
+    }
+    void maintenanceIsNoFailure()
+    {
+        int n = 0;
+        server.answer = [&n](const FakeRequest &) { // as Nextcloud 35 answers WebDAV
+            return ++n <= 8 ? FakeServer::reply("503 Service Unavailable", "<d:error xmlns:d=\"DAV:\"><s:exception>"
+                                                "OCA\\DAV\\Exception\\ServerMaintenanceMode</s:exception></d:error>")
+                            : FakeServer::reply("200 OK", "content");
+        };
+        transfers->pause = 2;
+        transfers->download(file("/m.txt", "\"1\"", 7));
+        QTRY_COMPARE_WITH_TIMEOUT(last(), QString("done"), 10000);
+        QCOMPARE(n, 9);
+    }
+    void onlyTheNewestFinishedStay()
+    {
+        QSqlQuery q(QSqlDatabase::database("transfers"));
+        QVERIFY(q.exec("INSERT INTO transfers (account, upload, local, remote, size, state) VALUES "
+                       "('many', 1, '/x', '/failed', 1, 'failed')"));
+        for (int i = 1; i <= 120; ++i)
+            QVERIFY(q.exec(QString("INSERT INTO transfers (account, upload, local, remote, size, state) VALUES "
+                                   "('many', 1, '/x', '/%1', 1, 'done')").arg(i)));
+        client->setAccount("many", server.address(), "u", "u", "secret");
+        QCOMPARE(transfers->count(), 101);
+        QCOMPARE(state(0), QString("failed")); // still to be looked at
+        QCOMPARE(transfers->data(transfers->index(1), Transfers::RemoteRole).toString(), QString("/21"));
+        QTRY_COMPARE(server.seen.size(), 3); // or the next test sees them
+        transfers->removeAccount("many");
+    }
+    void textComesBackAsItWas_data()
+    {
+        QTest::addColumn<QByteArray>("data");
+        QTest::addColumn<bool>("crlf");
+        QTest::addColumn<bool>("editable");
+        QTest::newRow("unix") << QByteArray("a\nb\n") << false << true;
+        QTest::newRow("windows") << QByteArray("a\r\nb\r\n") << true << true;
+        // The page sees that the editor changes these, and makes them read only.
+        QTest::newRow("mixed") << QByteArray("a\r\nb\nc") << false << true;
+        QTest::newRow("lone cr") << QByteArray("a\rb\r\n") << false << true;
+        QTest::newRow("empty") << QByteArray() << false << true;
+        QTest::newRow("not utf-8") << QByteArray("gr\xfc\xdf" "e") << false << false;
+    }
+    void textComesBackAsItWas()
+    {
+        QFETCH(QByteArray, data);
+        QFETCH(bool, crlf);
+        QFETCH(bool, editable);
+        const QVariantMap read = Client::readText(data);
+        QCOMPARE(read.value("crlf").toBool(), crlf);
+        QCOMPARE(read.value("editable").toBool(), editable);
+        if (!editable)
+            return;
+        QCOMPARE(read.value("text").toString().contains("\r\n"), !crlf && data.contains("\r\n"));
+        server.answer = [](const FakeRequest &) { return FakeServer::reply("204 No Content"); };
+        client->saveText(this, "/t.txt", "\"1\"", read.value("text").toString(), crlf, QJSValue());
+        QTRY_COMPARE(server.count("PUT"), 1);
+        QCOMPARE(server.seen.first().body, data);
+        QCOMPARE(server.seen.first().header("If-Match"), QByteArray("\"1\""));
+    }
+    void moreInSpiteOfHiddenFiles()
+    {
+        server.answer = [](const FakeRequest &) {
+            return FakeServer::listing(FakeServer::entry("/a.jpg", "\"1\"", 1) + FakeServer::entry("/.b.jpg", "\"2\"", 1)
+                                       + FakeServer::entry("/c.jpg", "\"3\"", 1));
+        };
+        FileModel model;
+        model.setProperty("view", "media");
+        model.setProperty("limit", 3);
+        model.refresh();
+        QTRY_VERIFY(!model.busy());
+        QCOMPARE(model.count(), 2);
+        QVERIFY(model.more());
+        model.setProperty("limit", 10);
+        model.refresh(); // the very same answer: that was all
+        QTRY_VERIFY(!model.busy());
+        QVERIFY(!model.more());
+    }
+    void restoredFileShowsUp()
+    {
+        server.answer = [](const FakeRequest &r) {
+            return r.verb == "MOVE" ? FakeServer::reply("201 Created") : FakeServer::listing(QByteArray());
+        };
+        FileModel folder;
+        folder.setProperty("path", "/dir");
+        folder.refresh();
+        QTRY_VERIFY(!folder.busy());
+        QCOMPARE(server.count("PROPFIND"), 1);
+        client->restore(this, "/x.txt.d1", "/dir/x.txt", QJSValue());
+        QTRY_COMPARE(server.count("PROPFIND"), 2);
+    }
+    void asksAboutTheServerLater()
+    {
+        const QString address = server.address();
+        server.goAway();
+        server.answer = [](const FakeRequest &) {
+            return FakeServer::reply("200 OK", "{\"ocs\":{\"data\":{\"capabilities\":{\"files\":{}}}}}");
+        };
+        client->infoPause = 100;
+        client->setAccount("later", address, "u", "u", "secret");
+        QTest::qWait(300);
+        QVERIFY(client->capabilities().isEmpty());
+        QVERIFY(server.comeBack());
+        QTRY_VERIFY(!client->capabilities().isEmpty());
+        QTest::qWait(400);
+        QCOMPARE(server.seen.size(), 3); // and then no more
+        client->infoPause = 30000;
+    }
     void newPhotoIsNoticed()
     {
         server.answer = [](const FakeRequest &r) {
@@ -335,6 +481,8 @@ private slots:
         QTest::qWait(1100); // some file systems count whole seconds
         AutoUpload upload(client, settings, transfers);
         upload.settle = 300;
+        upload.cards = dir.path() + "/cards";
+        QVERIFY(QDir().mkpath(upload.cards + "/user/CARD/Videos/Camera"));
         upload.setEnabled(true);
         QTest::qWait(1100);
         QCOMPARE(transfers->count(), 0); // taken before it was switched on
@@ -343,6 +491,9 @@ private slots:
         QTRY_COMPARE(last(), QString("done"));
         QTest::qWait(1500);
         QCOMPARE(transfers->count(), 1); // once
+        write(upload.cards + "/user/CARD/Videos/Camera/new.mp4", "new");
+        QTRY_COMPARE_WITH_TIMEOUT(transfers->count(), 2, 5000);
+        QTRY_COMPARE(last(), QString("done"));
         upload.setEnabled(false);
         QDir(camera).removeRecursively();
     }
@@ -358,7 +509,24 @@ private slots:
         write(cache + "/lists/one/x", "x");
         write(cache + "/lists/two/x", "x");
         write(cache + "/previews/data7/1/x.d", "x");
+        // "two" has begun a download.
+        transfers->pause = 60000;
+        server.answer = [](const FakeRequest &) { return QByteArray("HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc"); };
+        client->setAccount("two", server.address(), "v", "v", "p2");
+        const QVariantMap begun = file("/b.bin", "\"1\"", 9);
+        transfers->download(begun);
+        const QString part = Transfers::partPath(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)
+                                                 + "/Cloudy/v@127.0.0.1/b.bin", "\"1\"");
+        QTRY_COMPARE(content(part), QByteArray("abc"));
+        QTRY_COMPARE(last(), QString("waiting"));
+        settings->store().setValue("autoupload-one/enabled", true);
+        settings->store().setValue("autoupload-two/enabled", true);
+        server.answer = [](const FakeRequest &) { return FakeServer::reply("404 Not Found"); };
+        client->setAccount(QString(), QString(), QString(), QString(), QString());
+        server.seen.clear();
+
         Accounts accounts(client, settings);
+        connect(&accounts, &Accounts::removed, transfers, &Transfers::removeAccount); // as in main.cpp
         accounts.start();
         QTRY_COMPARE(accounts.state(), QString("ready"));
         QTRY_COMPARE(server.seen.size(), 3);
@@ -372,6 +540,12 @@ private slots:
         QVERIFY(!QFile::exists(cache + "/lists/two") && QFile::exists(cache + "/lists/one/x"));
         QVERIFY(!QFile::exists(cache + "/previews/data7/1/x.d") && QFile::exists(cache + "/previews/data7/1"));
         QCOMPARE(accounts.state(), QString("ready"));
+
+        QVERIFY(!QFile::exists(part));
+        QVERIFY(settings->store().contains("autoupload-one/enabled") && !settings->store().contains("autoupload-two/enabled"));
+        QSqlQuery q("SELECT COUNT(*) FROM transfers WHERE account = 'two'", QSqlDatabase::database("transfers"));
+        QVERIFY(q.next() && q.value(0).toInt() == 0);
+        q.finish();
 
         accounts.remove("one");
         QTRY_COMPARE(server.count("DELETE"), 2);

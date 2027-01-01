@@ -27,13 +27,25 @@ Item {
         files.refresh()
     }
 
+    // More of them when the end comes into view.
+    function loadMore() {
+        if (grid.atYEnd && files.more && !files.busy) {
+            files.limit += 1000
+            files.refresh()
+        }
+    }
+
     FileModel {
         id: files
         view: page.kind
         path: page.path
         limit: 500
         Component.onCompleted: refresh()
+        onStateChanged: if (error === "" && more) stillAtEnd.restart()
     }
+    // Few of them to see, because most are hidden: there is no end to scroll to. The grid needs a
+    // moment to know where its end is.
+    Timer { id: stillAtEnd; interval: 300; onTriggered: page.loadMore() }
     PhotoGrid {
         id: grid
         anchors { fill: parent; bottomMargin: panel.visibleSize }
@@ -42,8 +54,7 @@ Item {
         selecting: panel.selecting
         onOpened: app.view(files.get(row), files)
         onHeld: { panel.selecting = true; files.toggleSelected(row) }
-        // More of them when the end comes into view.
-        onAtYEndChanged: if (atYEnd && files.count >= files.limit && !files.busy) { files.limit += 1000; files.refresh() }
+        onAtYEndChanged: page.loadMore()
 
         PullDownMenu {
             busy: files.busy

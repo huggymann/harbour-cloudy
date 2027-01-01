@@ -29,7 +29,7 @@ class FileModel : public QAbstractListModel
     Q_PROPERTY(bool foldersOnly MEMBER m_foldersOnly NOTIFY sourceChanged)
     Q_PROPERTY(int limit MEMBER m_limit NOTIFY sourceChanged) // of the views that search
     Q_PROPERTY(bool busy READ busy NOTIFY stateChanged)
-    Q_PROPERTY(bool loaded READ loaded NOTIFY stateChanged)
+    Q_PROPERTY(bool more READ more NOTIFY stateChanged) // the limit was reached
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(bool canCreate READ canCreate NOTIFY stateChanged)
@@ -47,6 +47,7 @@ public:
 
     bool busy() const { return !m_reply.isNull(); }
     bool loaded() const { return m_loaded; }
+    bool more() const { return m_more; }
     QString error() const { return m_error; }
     int count() const { return m_entries.size(); }
     bool canCreate() const;
@@ -83,6 +84,7 @@ private:
     void apply(); // filter and sort m_all into m_entries
     QString cacheFile() const;
     QString root() const;
+    bool isSearch() const; // asks for at most `limit` entries
     bool isFolder() const; // a folder's own list, sorted as in the settings
 
     QString m_view = QStringLiteral("files");
@@ -99,6 +101,7 @@ private:
     QElapsedTimer m_sinceRefresh;
     QByteArray m_shown; // the answer on display; an identical one changes nothing
     bool m_loaded = false;
+    bool m_more = false;
     QString m_error;
 };
 

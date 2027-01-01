@@ -51,6 +51,7 @@ class Transfers : public QAbstractListModel
     Q_PROPERTY(int problemCount READ problemCount NOTIFY changed)
     Q_PROPERTY(bool active READ active NOTIFY changed)
     Q_PROPERTY(bool paused READ paused NOTIFY changed) // waits for Wi-Fi
+    Q_PROPERTY(bool unreachable READ unreachable NOTIFY changed) // tries again by itself
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged) // of the current one
 public:
     enum Role { NameRole = Qt::UserRole + 1, UploadRole, LocalRole, RemoteRole, SizeRole, DoneRole, StateRole, ErrorRole };
@@ -66,6 +67,7 @@ public:
     int problemCount() const;
     bool active() const { return m_current != 0; }
     bool paused() const;
+    bool unreachable() const { return m_waits > 0; }
     double progress() const;
 
     Q_INVOKABLE bool upload(const QUrl &localFile, const QString &remoteFolder); // false: can't be read
@@ -75,6 +77,10 @@ public:
     // choice: "replace" or "both" (uploads under a new name)
     Q_INVOKABLE void resolve(int row, const QString &choice);
     Q_INVOKABLE void clearFinished();
+    // The account was logged out: forgets its queue and what was begun. Finished downloads stay.
+    void removeAccount(const QString &account);
+
+    int pause = 2000; // ms before the first new try, then twice as long each time
 
     // The copy on the phone, "" if there is none or the server has another version by now. It may
     // have been edited since.
@@ -114,6 +120,7 @@ private:
     int rowOf(int id) const;
     void touch(int id); // the row changed
     void next();
+    void wake(); // something changed for the better: try now, not when the pause is over
     void stop(); // the running request
     void finish(int id, const QString &state, const QString &error = QString());
     void failReply(int id, QNetworkReply *reply);
@@ -138,7 +145,9 @@ private:
     bool m_writing = false; // a transaction is open
     QList<Transfer> m_items;
     int m_current = 0;
-    int m_attempts = 0; // of the current one after network errors
+    int m_attempts = 0; // of the current one that the server answered and that failed all the same
+    int m_waits = 0;    // tries in a row that didn't reach the server
+    bool m_answered = false; // the server answered something in this try
     QPointer<QNetworkReply> m_reply;
     QTimer m_retry;
 };

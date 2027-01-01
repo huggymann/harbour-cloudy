@@ -11,7 +11,10 @@ Page {
             title: qsTrId("cloudy-menu-transfers")
             description: transfers.paused
                          //% "Waiting for Wi-Fi"
-                         ? qsTrId("cloudy-transfers-paused") : ""
+                         ? qsTrId("cloudy-transfers-paused")
+                         : transfers.unreachable && transfers.openCount > 0
+                           //% "Server not reached. Goes on by itself"
+                           ? qsTrId("cloudy-transfers-unreachable") : ""
         }
         PullDownMenu {
             MenuItem {

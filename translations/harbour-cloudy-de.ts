@@ -40,8 +40,8 @@
         <translation>Eigentümer</translation>
     </message>
     <message id="cloudy-files-encrypted">
-        <source>This folder is end-to-end encrypted. Cloudy can&apos;t open it</source>
-        <translation>Dieser Ordner ist Ende-zu-Ende-verschlüsselt. Cloudy kann ihn nicht öffnen</translation>
+        <source>End-to-end encrypted. Cloudy can&apos;t open it</source>
+        <translation>Ende-zu-Ende-verschlüsselt, nicht zu öffnen</translation>
     </message>
     <message id="cloudy-files-title">
         <source>Files</source>
@@ -271,8 +271,8 @@
         <translation>Auf dem Server nicht gefunden</translation>
     </message>
     <message id="cloudy-err-exists">
-        <source>Something with this name already exists, or it was changed on the server</source>
-        <translation>Diesen Namen gibt es schon, oder die Datei wurde auf dem Server geändert</translation>
+        <source>Already there, or changed on the server</source>
+        <translation>Schon da oder auf dem Server geändert</translation>
     </message>
     <message id="cloudy-err-locked">
         <source>The file is locked</source>
@@ -599,11 +599,11 @@
     </message>
     <message id="cloudy-transfer-write">
         <source>The file can&apos;t be saved on the phone</source>
-        <translation>Die Datei kann auf dem Telefon nicht gespeichert werden</translation>
+        <translation>Auf dem Telefon nicht zu speichern</translation>
     </message>
     <message id="cloudy-transfer-changed">
-        <source>The file was changed on the server. Refresh the folder and try again</source>
-        <translation>Die Datei wurde auf dem Server geändert. Aktualisiere den Ordner und versuche es erneut</translation>
+        <source>Changed on the server. Refresh and try again</source>
+        <translation>Auf dem Server geändert. Bitte neu laden</translation>
     </message>
     <message id="cloudy-transfer-gone">
         <source>The file is no longer on the phone</source>
@@ -798,6 +798,14 @@
     <message id="cloudy-transfer-kept-saved">
         <source>From the server: %1</source>
         <translation>Vom Server: %1</translation>
+    </message>
+    <message id="cloudy-text-fragile">
+        <source>Read only: saving would change special characters or line endings in this file</source>
+        <translation>Nur lesbar: Speichern würde Sonderzeichen oder Zeilenenden in dieser Datei ändern</translation>
+    </message>
+    <message id="cloudy-transfers-unreachable">
+        <source>Server not reached. Goes on by itself</source>
+        <translation>Server nicht erreicht. Geht von selbst weiter</translation>
     </message>
 </context>
 </TS>

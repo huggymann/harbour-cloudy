@@ -152,8 +152,9 @@ browser while Cloudy stays open.
 <details>
 <summary><b>My server has its own certificate.</b></summary>
 
-Install your certificate authority on the phone. Cloudy has no button to ignore certificate
-errors, because that would give your files to anyone on the same Wi-Fi.
+Cloudy shows its fingerprint when you log in. Compare it with the one on your server
+(`openssl x509 -noout -fingerprint -sha256 -in <certificate>`) and accept it only if they are the same.
+Cloudy then trusts exactly this certificate for this server, and warns you if it changes.
 
 </details>
 

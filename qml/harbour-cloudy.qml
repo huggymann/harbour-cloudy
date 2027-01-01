@@ -197,6 +197,11 @@ ApplicationWindow {
         onStateChanged: if (accounts.state === "none" || accounts.state === "ready" || pageStack.depth === 0) { reset(); app.offerShared() }
         onLoggedIn: reset()
         onOpenBrowser: Qt.openUrlExternally(url)
+        onCertificateChanged: { // of the current account's server, which the user trusted before
+            if (pageStack.busy || !pageStack.currentPage || pageStack.currentPage.isLock) return
+            var dialog = pageStack.push(Qt.resolvedUrl("pages/CertificateDialog.qml"), { certificate: certificate })
+            dialog.accepted.connect(accounts.reconnect)
+        }
     }
     Connections {
         target: transfers

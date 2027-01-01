@@ -8,12 +8,19 @@
 
 #include <QtTest>
 
+#include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QSslCertificate>
+#include <QSslKey>
+#include <QSslSocket>
 
+#include "accounts.h"
 #include "autoupload.h"
 #include "client.h"
+#include "fake_secretstore.h"
 #include "fake_server.h"
 #include "foldersync.h"
+#include "http.h"
 #include "network.h"
 #include "settings.h"
 #include "transfers.h"
@@ -111,6 +118,68 @@ public:
         }
         return FakeServer::listing(all);
     }
+};
+
+// HTTPS with a certificate nobody vouches for, for another name.
+class TlsServer : public QTcpServer
+{
+public:
+    QSslCertificate certificate;
+    QSslKey key;
+    QByteArray received() { QMutexLocker lock(&mutex); return seen; }
+
+protected:
+    void incomingConnection(qintptr handle) override
+    {
+        auto *socket = new QSslSocket(this);
+        socket->setSocketDescriptor(handle);
+        socket->setLocalCertificate(certificate);
+        socket->setPrivateKey(key);
+        connect(socket, &QSslSocket::readyRead, this, [this, socket]() {
+            { QMutexLocker lock(&mutex); seen += socket->readAll(); }
+            socket->write(FakeServer::reply("200 OK", "{\"installed\":true}"));
+            socket->disconnectFromHost();
+        });
+        connect(socket, &QSslSocket::disconnected, socket, &QObject::deleteLater);
+        socket->startServerEncryption();
+    }
+
+private:
+    QMutex mutex;
+    QByteArray seen;
+};
+
+// Runs it in a thread of its own. Qt has one lock for all handshakes: the client's holds it while it
+// asks the main thread something, so a server's handshake there would wait for ever.
+class TlsThread : public QThread
+{
+public:
+    TlsServer *tls = new TlsServer;
+    quint16 port = 0;
+    void listen()
+    {
+        tls->moveToThread(this);
+        connect(this, &QThread::finished, tls, &QObject::deleteLater);
+        connect(this, &QThread::started, tls, [this]() {
+            if (tls->listen(QHostAddress::LocalHost))
+                port = tls->serverPort();
+            ready.release();
+        });
+        start();
+        ready.acquire();
+    }
+    ~TlsThread()
+    {
+        if (!isRunning()) {
+            delete tls;
+            return;
+        }
+        quit();
+        wait();
+    }
+
+private:
+    QSemaphore ready;
 };
 
 Q_DECLARE_METATYPE(SyncFiles)
@@ -553,6 +622,56 @@ private slots:
         QVERIFY(camera["on"].toBool());
         QCOMPARE(camera["target"].toString(), QString("/InstantUpload"));
         QCOMPARE(camera["since"].toLongLong(), 1234567890123LL);
+    }
+
+    void certificateOfTheUser()
+    {
+        QFile pem(QFINDTESTDATA("data/selfsigned.pem")); // made for this test, used nowhere
+        QVERIFY(pem.open(QIODevice::ReadOnly));
+        const QByteArray data = pem.readAll();
+        const QSslCertificate own(data);
+        TlsThread thread;
+        thread.tls->certificate = own;
+        thread.tls->key = QSslKey(data, QSsl::Rsa);
+        QVERIFY(!own.isNull() && !thread.tls->key.isNull());
+        thread.listen();
+        QVERIFY(thread.port);
+        const QString address = QStringLiteral("https://127.0.0.1:%1").arg(thread.port);
+        settings->store().remove("accounts");
+        Accounts accounts(client, settings);
+        accounts.loginWithPassword(address, "u", "secret");
+        QTRY_VERIFY(!accounts.certificate().isEmpty());
+        QCOMPARE(accounts.loginState(), QString());
+        QVERIFY(thread.tls->received().isEmpty()); // not a word before the user agreed
+        const QVariantMap shown = accounts.certificate();
+        QCOMPARE(shown["name"].toString(), QString("another.example"));
+        QCOMPARE(shown["fingerprint"].toString().toLower().toLatin1(), own.digest(QCryptographicHash::Sha256).toHex());
+        QVERIFY(!shown["changed"].toBool());
+
+        accounts.trust(shown["server"].toString(), QString(64, '0')); // another one: not good enough
+        accounts.loginWithPassword(address, "u", "secret");
+        QTRY_VERIFY(accounts.certificate()["changed"].toBool());
+        QVERIFY(thread.tls->received().isEmpty());
+
+        accounts.trust(shown["server"].toString(), shown["fingerprint"].toString());
+        accounts.loginWithPassword(address, "u", "secret");
+        QTRY_VERIFY(thread.tls->received().contains("/status.php"));
+        QTRY_COMPARE(accounts.loginState(), QString()); // the answer about the user makes no sense
+        QVERIFY(accounts.certificate().isEmpty());
+
+        Http::setTrusted({});
+        Accounts again(client, settings); // it is remembered
+        QCOMPARE(Http::trusted(shown["server"].toString()).toHex(), own.digest(QCryptographicHash::Sha256).toHex());
+        // Another server with the same certificate has to be accepted for itself.
+        QVERIFY(Http::trusted("127.0.0.1:1").isEmpty());
+        ImageNetworkFactory factory;
+        QScopedPointer<QNetworkAccessManager> images(factory.create(nullptr));
+        QNetworkReply *reply = images->get(QNetworkRequest(QUrl(address + "/x")));
+        QSignalSpy done(reply, &QNetworkReply::finished);
+        QVERIFY(done.wait());
+        QCOMPARE(reply->error(), QNetworkReply::NoError);
+        Http::setTrusted({});
+        settings->store().remove("accounts");
     }
 };
 

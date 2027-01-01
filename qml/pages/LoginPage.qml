@@ -6,6 +6,7 @@ Page {
     id: page
 
     property bool withPassword
+    property alias server: address.text
     property string link // the login page the browser was sent to
     readonly property bool busy: accounts.loginState !== ""
 
@@ -19,7 +20,14 @@ Page {
     }
 
     Component.onDestruction: accounts.cancelLogin()
-    Connections { target: accounts; onOpenBrowser: page.link = url }
+    Connections {
+        target: accounts
+        onOpenBrowser: page.link = url
+        onLoginChanged: if (accounts.certificate.server && page.status === PageStatus.Active) {
+            var dialog = pageStack.push(Qt.resolvedUrl("CertificateDialog.qml"), { certificate: accounts.certificate })
+            dialog.accepted.connect(page.submit)
+        }
+    }
 
     SilicaFlickable {
         anchors.fill: parent

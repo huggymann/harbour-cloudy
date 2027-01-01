@@ -30,6 +30,7 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - No Buteo plugin: it can't be in a Store package.
 - Pickers, Share, Notifications, KeepAlive are Sailfish's modules; no D-Bus calls of our own.
 - Synchronised folders: three-way comparison in `SyncPlan::make`; deletions are always asked about (0008).
+- Certificates: only one whose fingerprint the user accepted, per host and port; never "ignore errors" (0009).
 - A list goes to a page as a `FileModel`, never copied into a JavaScript array.
 - A pulley menu has at most four entries.
 
@@ -48,5 +49,6 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - Silica's `Label` interprets markup: text from the server needs `textFormat: Text.PlainText`.
 - A list from the cache is there before the header has its height: see `FilesView`'s header.
 - `FolderSync` doesn't list a folder with a known ETag: whatever removes rows from `sync_files` must drop `sync_dirs`.
+- Qt has one global lock for TLS handshakes: a TLS server in a test needs its own thread.
 - `devel-su` takes the command as arguments, not as `-c "…"`.
 - Sailjail: `OrganizationName=org.cloudy`, `ApplicationName=harbour-cloudy`, as in `main.cpp`.

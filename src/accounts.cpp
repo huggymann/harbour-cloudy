@@ -71,6 +71,12 @@ Accounts::Accounts(Client *client, Settings *settings, QObject *parent)
     if (find(m_list, m_current).isEmpty())
         m_current = m_list.isEmpty() ? QString() : m_list.first().toMap().value(QStringLiteral("id")).toString();
 
+    const QVariantMap trusted = QJsonDocument::fromJson(
+        settings->store().value(QStringLiteral("accounts/certificates")).toByteArray()).toVariant().toMap();
+    for (auto i = trusted.begin(); i != trusted.end(); ++i)
+        m_trusted.insert(i.key(), QByteArray::fromHex(i.value().toByteArray()));
+    Http::setTrusted(m_trusted);
+
     m_pollTimer.setInterval(2000);
     m_pollTimer.setSingleShot(true);
     connect(&m_pollTimer, &QTimer::timeout, this, &Accounts::poll);
@@ -122,6 +128,15 @@ Accounts::Accounts(Client *client, Settings *settings, QObject *parent)
             setState(QStringLiteral("ready"));
     });
     connect(m_client, &Client::unauthorized, this, [this]() { setState(QStringLiteral("locked")); });
+    connect(m_client, &Client::handshakeFailed, this, [this](const QUrl &url) {
+        const QVariantMap certificate = describe(url);
+        const QByteArray fingerprint = certificate.value(QStringLiteral("fingerprint")).toByteArray();
+        // Only where one was accepted before: elsewhere it is a hotspot's login page, or an attack.
+        if (!certificate.value(QStringLiteral("changed")).toBool() || fingerprint == m_asked)
+            return;
+        m_asked = fingerprint;
+        emit certificateChanged(certificate);
+    });
 }
 
 void Accounts::start()
@@ -130,6 +145,35 @@ void Accounts::start()
         setState(QStringLiteral("none"));
     else
         m_secrets->load(m_current);
+}
+
+QVariantMap Accounts::describe(const QUrl &url) const
+{
+    const QSslCertificate c = Http::refused(url);
+    if (c.isNull())
+        return QVariantMap();
+    const QString server = Http::serverKey(url);
+    return {{QStringLiteral("server"), server},
+            {QStringLiteral("fingerprint"), QString::fromLatin1(c.digest(QCryptographicHash::Sha256).toHex()).toUpper()},
+            {QStringLiteral("name"), c.subjectInfo(QSslCertificate::CommonName).join(QStringLiteral(", "))},
+            {QStringLiteral("issuer"), c.issuerInfo(QSslCertificate::CommonName).join(QStringLiteral(", "))},
+            {QStringLiteral("until"), c.expiryDate()}, {QStringLiteral("changed"), m_trusted.contains(server)}};
+}
+
+void Accounts::trust(const QString &server, const QString &fingerprint)
+{
+    m_trusted.insert(server, QByteArray::fromHex(fingerprint.toLatin1()));
+    saveTrusted();
+}
+
+void Accounts::saveTrusted()
+{
+    QVariantMap map;
+    for (auto i = m_trusted.begin(); i != m_trusted.end(); ++i)
+        map.insert(i.key(), QString::fromLatin1(i.value().toHex()));
+    m_settings->store().setValue(QStringLiteral("accounts/certificates"), QJsonDocument::fromVariant(map).toJson(QJsonDocument::Compact));
+    m_settings->store().sync();
+    Http::setTrusted(m_trusted);
 }
 
 void Accounts::setState(const QString &state)
@@ -144,6 +188,7 @@ void Accounts::setLogin(const QString &state, const QString &error)
 {
     m_loginState = state;
     m_loginError = error;
+    m_certificate.clear();
     emit loginChanged();
 }
 
@@ -191,6 +236,14 @@ void Accounts::findServer(const QUrl &base, int redirects, std::function<void(co
             return;
         }
         const QString error = Client::errorText(reply);
+        const QVariantMap certificate = describe(reply->url());
+        if (reply->error() == QNetworkReply::SslHandshakeFailedError && !certificate.isEmpty()) {
+            m_loginState.clear();
+            m_loginError = error;
+            m_certificate = certificate;
+            emit loginChanged();
+            return;
+        }
         //% "There is no Nextcloud at this address"
         setLogin(QString(), Client::status(reply) && Client::status(reply) != 503
                                 ? qtTrId("cloudy-login-noserver") : error);
@@ -325,6 +378,13 @@ void Accounts::use(const QString &id)
     setState(QStringLiteral("starting"));
     m_client->setAccount(QString(), QString(), QString(), QString(), QString());
     m_secrets->load(id);
+}
+
+void Accounts::reconnect()
+{
+    setState(QStringLiteral("starting"));
+    m_client->setAccount(QString(), QString(), QString(), QString(), QString());
+    start();
 }
 
 void Accounts::revoke(const QString &server, const QString &login, const QString &password)

@@ -130,6 +130,7 @@ QString previewDir()
 QNetworkAccessManager *ImageNetworkFactory::create(QObject *parent)
 {
     auto *nam = new ImageNetwork(parent);
+    Http::checkCertificates(nam);
     auto *cache = new QNetworkDiskCache(nam);
     cache->setCacheDirectory(previewDir());
     cache->setMaximumCacheSize(200 * 1024 * 1024);
@@ -195,6 +196,11 @@ void Client::setAccount(const QString &id, const QString &server, const QString 
         refreshInfo();
 }
 
+bool Client::ownCertificate() const
+{
+    return m_server.startsWith(QLatin1String("https:")) && !Http::trusted(Http::serverKey(QUrl(m_server))).isEmpty();
+}
+
 QUrl Client::davUrl(const QString &decodedPath) const
 {
     return QUrl::fromEncoded(QUrl(m_server).toEncoded() + Dav::encodePath(decodedPath), QUrl::StrictMode);
@@ -238,6 +244,8 @@ QNetworkReply *Client::send(const QByteArray &verb, const QNetworkRequest &reque
             reject();
         else if (ok(reply))
             emit reached();
+        else if (reply->error() == QNetworkReply::SslHandshakeFailedError)
+            emit handshakeFailed(reply->url());
         if (guard)
             done(reply);
     });

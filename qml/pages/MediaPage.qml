@@ -17,6 +17,7 @@ Page {
 
     allowedOrientations: Orientation.All
 
+    property bool downloading
     function clock(ms) {
         var s = Math.floor(ms / 1000)
         var m = Math.floor(s / 60)
@@ -24,11 +25,21 @@ Page {
         return m + ":" + (s < 10 ? "0" : "") + s
     }
 
+    Connections {
+        target: page.downloading ? transfers : null
+        onDownloaded: if (remote === page.entry.path) { page.downloading = false; player.source = app.fileUrl(local); player.play() }
+        onFailed: if (remote === page.entry.path) { page.downloading = false; page.error = error }
+    }
     Component.onCompleted: {
         var local = transfers.localFile(entry)
         if (local !== "") {
             player.source = app.fileUrl(local)
             player.play()
+            return
+        }
+        if (cloud.ownCertificate) { // the media player would refuse the server
+            downloading = true
+            transfers.download(entry)
             return
         }
         cloud.ocs(page, "POST", "apps/dav/api/v1/direct", { fileId: entry.fileId }, function(error, data) {

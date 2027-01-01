@@ -925,6 +925,42 @@
         <source>Upload them too</source>
         <translation>Auch hochladen</translation>
     </message>
+    <message id="cloudy-cert-trust">
+        <source>Trust</source>
+        <translation>Vertrauen</translation>
+    </message>
+    <message id="cloudy-cert-title">
+        <source>Unknown certificate</source>
+        <translation>Unbekanntes Zertifikat</translation>
+    </message>
+    <message id="cloudy-cert-changed">
+        <source>The server has another certificate than the one you trusted. If nobody renewed it, someone may be pretending to be your server.</source>
+        <translation>Der Server hat ein anderes Zertifikat als das, dem du vertraut hast. Wenn es niemand erneuert hat, gibt sich vielleicht jemand als dein Server aus.</translation>
+    </message>
+    <message id="cloudy-cert-unknown">
+        <source>No known authority confirms that this is your server. That is normal for a certificate you made yourself. Otherwise someone may be pretending to be your server, and would get your password.</source>
+        <translation>Keine bekannte Stelle bestätigt, dass das dein Server ist. Bei einem selbst erstellten Zertifikat ist das normal. Sonst gibt sich vielleicht jemand als dein Server aus und bekäme dein Passwort.</translation>
+    </message>
+    <message id="cloudy-cert-name">
+        <source>Issued for</source>
+        <translation>Ausgestellt für</translation>
+    </message>
+    <message id="cloudy-cert-issuer">
+        <source>Issued by</source>
+        <translation>Ausgestellt von</translation>
+    </message>
+    <message id="cloudy-cert-until">
+        <source>Valid until</source>
+        <translation>Gültig bis</translation>
+    </message>
+    <message id="cloudy-cert-fingerprint">
+        <source>Fingerprint (SHA-256)</source>
+        <translation>Fingerabdruck (SHA-256)</translation>
+    </message>
+    <message id="cloudy-cert-compare">
+        <source>Compare it with the one on the server. Cloudy then accepts exactly this certificate, for this server only.</source>
+        <translation>Vergleiche ihn mit dem auf dem Server. Cloudy akzeptiert dann genau dieses Zertifikat, und nur für diesen Server.</translation>
+    </message>
     <message id="cloudy-files-newfolder">
         <source>New folder</source>
         <translation>Neuer Ordner</translation>

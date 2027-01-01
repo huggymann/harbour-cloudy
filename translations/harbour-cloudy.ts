@@ -925,6 +925,42 @@
         <source>Upload them too</source>
         <translation type="unfinished"></translation>
     </message>
+    <message id="cloudy-cert-trust">
+        <source>Trust</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-title">
+        <source>Unknown certificate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-changed">
+        <source>The server has another certificate than the one you trusted. If nobody renewed it, someone may be pretending to be your server.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-unknown">
+        <source>No known authority confirms that this is your server. That is normal for a certificate you made yourself. Otherwise someone may be pretending to be your server, and would get your password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-name">
+        <source>Issued for</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-issuer">
+        <source>Issued by</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-until">
+        <source>Valid until</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-fingerprint">
+        <source>Fingerprint (SHA-256)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cert-compare">
+        <source>Compare it with the one on the server. Cloudy then accepts exactly this certificate, for this server only.</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message id="cloudy-files-newfolder">
         <source>New folder</source>
         <translation type="unfinished"></translation>

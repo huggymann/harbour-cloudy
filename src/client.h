@@ -24,6 +24,7 @@ class Client : public QObject
     Q_PROPERTY(bool ready READ ready NOTIFY accountChanged)
     Q_PROPERTY(QString server READ server NOTIFY accountChanged)
     Q_PROPERTY(QString user READ user NOTIFY accountChanged)
+    Q_PROPERTY(bool ownCertificate READ ownCertificate NOTIFY accountChanged)
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY infoChanged)
     // The ids of the apps in the server's menu, e.g. "dashboard", "photos".
     Q_PROPERTY(QStringList apps READ apps NOTIFY infoChanged)
@@ -43,6 +44,8 @@ public:
     bool rejected() const { return m_rejected; }
     void reject();
     QString server() const { return m_server; }
+    // The user accepted the server's certificate themselves; the media player can't be told.
+    bool ownCertificate() const;
     QString user() const { return m_user; }
     QVariantMap capabilities() const { return m_capabilities; }
     QStringList apps() const { return m_apps; }
@@ -124,6 +127,7 @@ signals:
     void infoChanged();
     void folderChanged(const QString &path); // its listing is out of date
     void reached();                          // the server answered as it should
+    void handshakeFailed(const QUrl &url);   // the server's certificate was not accepted
     void unauthorized();                     // the app password was revoked
 
 private:

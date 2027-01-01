@@ -37,6 +37,7 @@ Inventory from the Android source (`FileAction.kt`, `partial_drawer_entries.xml`
 | Trash bin: restore, delete, empty | WebDAV trashbin | Same | 5 |
 | Activity, notifications | OCS | Pages for both; checked while the app runs | 5 |
 | Auto upload of any folder, target, subfolders by date, existing files | WorkManager | Same, while Cloudy is open; see ADR 0005. Subfolders by year or month | 6, 13 |
+| Accept a server's own certificate | — | Same, by its fingerprint; see ADR 0009 | 13 |
 | Settings, app lock, Wi-Fi only, about | — | Settings page; app lock by PIN | 6 |
 
 Not planned for 1.0, and why:
@@ -72,7 +73,8 @@ Decisions: [0001 stack](decisions/0001-stack.md) · [0002 look](decisions/0002-l
 [0005 background work](decisions/0005-background-work.md) ·
 [0006 one package](decisions/0006-one-package.md) ·
 [0007 Sailfish's services](decisions/0007-sailfish-services.md) ·
-[0008 synchronised folders](decisions/0008-synchronised-folders.md)
+[0008 synchronised folders](decisions/0008-synchronised-folders.md) ·
+[0009 certificates](decisions/0009-certificates.md)
 
 ## 3. Stages
 
@@ -94,7 +96,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 10 | Review: own files on the phone are safe, Sailfish's guidelines and services, speed | Each bug found has a test | done; release 0.4.0 |
 | 11 | Share from other apps to Cloudy | A shared file is on the server | done; release 0.5.0 |
 | 12 | Second review: waiting for the server, text files, logout, lists | Each bug found has a test or was seen fixed on the phone | done; release 1.0.0 |
-| 13 | Automatic upload of any folder, synchronised folders | Each was used on the phone against a test server | done |
+| 13 | Own certificates, automatic upload of any folder, synchronised folders | Each was used on the phone against a test server | done |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

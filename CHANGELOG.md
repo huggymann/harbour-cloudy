@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+- **Certificates**: a server with a certificate of its own can be used after comparing its fingerprint.
+  Cloudy accepts exactly this one and warns when it changes
 - **Automatic upload** of any folder, not only the camera's; each has its own folder on the server, with
   subfolders by year or by year and month if you like. Files from before can be uploaded too
 - **Synchronised folders**: keep a folder of the server on the phone, or have changes go both ways. If

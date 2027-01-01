@@ -2,7 +2,6 @@
 // The start: greeting, storage, the newest photos, and every widget of the server's dashboard that
 // offers its content to apps (the Android app shows those one by one on the home screen).
 import QtQuick 2.6
-import QtGraphicalEffects 1.0
 import Sailfish.Silica 1.0
 import harbour.cloudy 1.0
 

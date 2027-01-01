@@ -357,6 +357,20 @@ private slots:
         settings->setWifiOnly(false); // as good as the network that is back
         QTRY_COMPARE(last(), QString("done"));
     }
+    void goesOnWhenAListArrives()
+    {
+        server.goAway();
+        server.answer = [](const FakeRequest &r) {
+            return r.verb == "PROPFIND" ? FakeServer::listing(QByteArray()) : FakeServer::reply("200 OK", "content");
+        };
+        transfers->pause = 60000;
+        transfers->download(file("/1.txt", "\"1\"", 7));
+        QTRY_VERIFY(transfers->unreachable());
+        QVERIFY(server.comeBack());
+        FileModel model;
+        model.refresh(); // as when the user pulls down
+        QTRY_COMPARE(last(), QString("done"));
+    }
     void givesUpWhenItIsTheFile()
     {
         server.answer = [](const FakeRequest &r) { // takes the question, but never the file

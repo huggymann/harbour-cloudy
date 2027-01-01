@@ -33,6 +33,22 @@ export XDG_RUNTIME_DIR=/run/user/100000 WAYLAND_DISPLAY=../../display/wayland-0 
 CLOUDY_PAGE='DetailsPage.qml {"stat":"/Readme.md"}' sailjail -p harbour-cloudy.desktop /usr/bin/harbour-cloudy
 ```
 
+### A server that goes away
+
+A throwaway Nextcloud on the computer can be switched off while the phone uses it. Start the image
+of `scripts/test-server.sh` with `-p <computer-ip>:8099:80` and the computer's address in
+`NEXTCLOUD_TRUSTED_DOMAINS`, make an app password with `occ user:add-app-password`, and log in with
+`CLOUDY_LOGIN`. Then, each time comparing checksums:
+
+- `docker stop` in the middle of a large upload and download, `docker start` after more than two
+  minutes: both go on where they stopped
+- `occ maintenance:mode --on` and `--off`: the same
+- start Cloudy while the server is off, then switch it on: menu and dashboard fill by themselves
+- log out during a download: its `.part` file goes, finished downloads stay
+
+Logging out the current account makes the first one in the list current, and its waiting uploads
+start: switch to another test account before.
+
 ## Before a release, by hand
 
 - [ ] Download a text file, edit it in another app, open it again from Cloudy: the edit is there

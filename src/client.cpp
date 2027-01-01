@@ -236,6 +236,8 @@ QNetworkReply *Client::send(const QByteArray &verb, const QNetworkRequest &reque
             return;
         if (status(reply) == 401)
             reject();
+        else if (ok(reply))
+            emit reached();
         if (guard)
             done(reply);
     });

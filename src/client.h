@@ -112,7 +112,7 @@ public:
     Q_INVOKABLE void setLocked(QObject *page, const QString &path, bool on, const QJSValue &callback);
     Q_INVOKABLE QString previewUrl(const QString &fileId, const QString &etag, int size, bool crop) const;
     Q_INVOKABLE QString avatarUrl(const QString &user, int size) const;
-    Q_INVOKABLE void refreshInfo();
+    void refreshInfo();
     void completeInfo(); // asks again if the server could not be reached
 
     int infoPause = 30000; // ms until then, if nothing else tells that the server is back
@@ -121,6 +121,7 @@ signals:
     void accountChanged();
     void infoChanged();
     void folderChanged(const QString &path); // its listing is out of date
+    void reached();                          // the server answered as it should
     void unauthorized();                     // the app password was revoked
 
 private:

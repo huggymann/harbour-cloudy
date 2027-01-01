@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# On every push and pull request that changes more than Markdown files: the unit tests
-# and those against a Nextcloud in Docker (scripts/test-server.sh), and the RPMs for all three architectures, each through the Jolla Store's
-# validator and scripts/check-package.sh. Everything runs in the Sailfish platform SDK image,
+# On every push and pull request that changes more than Markdown files: the unit tests and those
+# against a Nextcloud in Docker (scripts/test-server.sh), and the RPMs for all three architectures,
+# each through the Jolla Store's validator and scripts/check-package.sh. Everything runs in the Sailfish platform SDK image,
 # pinned by digest (scripts/sdk-image.sh). The release workflow calls this as its gate.
 name: CI
 

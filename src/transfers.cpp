@@ -100,6 +100,10 @@ Transfers::Transfers(Client *client, Settings *settings, Network *network, QObje
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &Transfers::next);
     connect(m_client, &Client::accountChanged, this, &Transfers::load);
+    connect(m_client, &Client::reached, this, [this]() { // by a list, for example
+        if (unreachable())
+            wake();
+    });
     const auto reconsider = [this]() {
         if (paused() && m_current)
             stop();

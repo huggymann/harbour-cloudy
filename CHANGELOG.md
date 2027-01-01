@@ -3,6 +3,10 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+- Waiting transfers go on as soon as anything else reaches the server, such as refreshing a folder
+
 ## [1.0.0] - 2027-01-01
 
 - **Transfers wait** while the server can't be reached or is being updated, and go on by themselves.

@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [0.5.0] - 2027-01-01
 
 - **Share to Cloudy**: "Share" in other apps, such as the gallery, uploads to a folder you choose
 - Fixed: rows in the folder picker, the search and under "More" light up when you touch them

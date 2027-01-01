@@ -1125,6 +1125,10 @@
         <source>Note to the recipient</source>
         <translation type="unfinished"></translation>
     </message>
+    <message id="cloudy-share-qr">
+        <source>QR code</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message id="cloudy-share-permission">
         <source>Permission</source>
         <translation type="unfinished"></translation>
@@ -1139,6 +1143,7 @@
     </message>
     <message id="cloudy-share-custom">
         <source>Custom</source>
+        <oldsource>Choose</oldsource>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-share-create">
@@ -1177,16 +1182,16 @@
         <source>%1 of %2 used</source>
         <translation type="unfinished"></translation>
     </message>
-    <message id="cloudy-share-limit-hint">
-        <source>After the last one the server deletes the link</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message id="cloudy-share-expiry">
         <source>Expiry date</source>
         <translation type="unfinished"></translation>
     </message>
     <message id="cloudy-share-request">
         <source>Request files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-share-limit-hint">
+        <source>After the last one the server deletes the link</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

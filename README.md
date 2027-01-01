@@ -36,7 +36,7 @@ Take the <code>aarch64</code> file for the Xperia 10 II and newer, <code>armv7hl
 - ⬆️ **Uploads and downloads** that continue after an interruption and never replace a file unasked
 - 📤 **Share to your Nextcloud** from the gallery and other apps
 - 🔄 **Synchronised folders**, from the server only or both ways, while Cloudy is open
-- 🔗 **Sharing** by link or with people, with password and expiry date; **file requests**
+- 🔗 **Sharing** by link, QR code or with people, with password and expiry date; **file requests**
 - 🖼️ **Pictures, videos, music and text** open in the app
 - 🔐 **Safe login** in your browser, also with two-factor login
 - 🇩🇪🇬🇧 **German and English**
@@ -105,7 +105,7 @@ Downloads are in `Downloads/Cloudy`, for every app to use.
 **Viewing**: pictures with swipe and zoom, video without downloading, text files with
 editing. Music plays on while you do something else, with a list and the lock screen's buttons. Everything else opens in the app that Sailfish has for it.
 
-**Sharing and teamwork**: public links with password, expiry date and download limit;
+**Sharing and teamwork**: public links with password, expiry date and download limit, also as a QR code;
 people, groups and e-mail; read only, with editing or with single permissions, and a note if you like.
 With a file request others upload into a folder without seeing what is in it. Leave what was shared with
 you. Comments, earlier versions, file locks, activity and notifications.
@@ -180,7 +180,7 @@ scripts/test-server.sh          # the same and transfers against a throwaway Nex
 scripts/sdk-build.sh aarch64    # RPM in RPMS/
 ```
 
-C++ on Qt 5.6 and Silica QML, without other dependencies. Cloudy uses what Sailfish already has:
+C++ on Qt 5.6 and Silica QML, without other dependencies to install. Cloudy uses what Sailfish already has:
 
 - **Passwords** are in Sailfish Secrets, in a collection only Cloudy can read
 - **Login** is Nextcloud's own, in the browser; Cloudy gets an app password you can revoke
@@ -210,6 +210,8 @@ here, not to Nextcloud.
   the server, its open interfaces, and the model for the features. No code was copied. The
   pictures in the screenshots are the sample files of a new Nextcloud.
 - [Jolla and Sailfish OS](https://sailfishos.org): Silica and the theme icons
+- [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki (MIT licence),
+  included in the source: Sailfish can read QR codes, but not draw them
 - Written with [Claude Code](https://claude.com/claude-code) (Anthropic), directed by a human
   maintainer. The "AI generated" label is the European Commission's icon.
 

@@ -14,6 +14,7 @@
 #include "filemodel.h"
 #include "foldersync.h"
 #include "network.h"
+#include "qrcode.h"
 #include "settings.h"
 #include "transfers.h"
 
@@ -53,6 +54,7 @@ int main(int argc, char *argv[])
     QObject::connect(&accounts, &Accounts::removed, &folderSync, &FolderSync::removeAccount);
     QObject::connect(&network, &Network::changed, &client, &Client::completeInfo);
     qmlRegisterType<FileModel>("harbour.cloudy", 1, 0, "FileModel");
+    qmlRegisterType<QrCode>("harbour.cloudy", 1, 0, "QrCode");
 
     ImageNetworkFactory images; // outlives the view
     QScopedPointer<QQuickView> view(SailfishApp::createView());

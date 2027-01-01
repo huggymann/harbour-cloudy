@@ -5,6 +5,7 @@
 #include "client.h"
 #include "davparser.h"
 #include "filemodel.h"
+#include "qrcode.h"
 #include "settings.h"
 #include "transfers.h"
 #include "tst_offline.h"
@@ -53,6 +54,20 @@ private slots:
         QVERIFY(!received("<nc:mount-type>shared</nc:mount-type>")); // an old server
         QVERIFY(!received("<nc:mount-type>group</nc:mount-type><nc:is-mount-root>true</nc:is-mount-root>"));
         QVERIFY(!received(""));
+    }
+    void qrCode()
+    {
+        const QImage code = QrCode::draw("https://cloud.example/s/Ab3");
+        QCOMPARE(code.size(), QSize(29 + 8, 29 + 8));
+        QCOMPARE(code.pixel(3, 3), qRgb(255, 255, 255)); // the margin
+        for (const QPoint &corner : {QPoint(4, 4), QPoint(26, 4), QPoint(4, 26)}) {
+            QCOMPARE(code.pixel(corner), qRgb(0, 0, 0));
+            QCOMPARE(code.pixel(corner + QPoint(1, 1)), qRgb(255, 255, 255));
+            QCOMPARE(code.pixel(corner + QPoint(3, 3)), qRgb(0, 0, 0));
+        }
+        QVERIFY(code != QrCode::draw("https://cloud.example/s/Ab4"));
+        QVERIFY(QrCode::draw(QString()).isNull());
+        QVERIFY(QrCode::draw(QString(5000, 'x')).isNull()); // more than fits
     }
     void searchResult()
     {

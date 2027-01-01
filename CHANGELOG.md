@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org).
 - **Sharing**: tap a share for its options. New are single permissions, a note to the recipient, hiding
   the download, a limit for the number of downloads and whether others may share or download
 - **Request files**: a link with which others can upload into a folder without seeing what is in it
+- **QR code** for a link, for somebody next to you
 - **Leave a share** you received. Cloudy used to call this "Delete", although the owner keeps the files
 - Fixed: a folder could not be removed from automatic upload, it was back after opening the page again
 

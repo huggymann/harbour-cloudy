@@ -19,6 +19,7 @@ Store allows it. What is allowed is in the validator, not in old forum posts:
 | Notifications | `Nemo.Notifications` | |
 | Staying awake during a transfer | `Nemo.KeepAlive` | |
 | Lock screen and headset buttons for music | `Amber.Mpris` | The older `org.nemomobile.mpris`: replaced by it |
+| QR code for a link | Nayuki's `qrcodegen`, two files in `src/3rdparty` (MIT) | `Amber.QrFilter`: only reads codes. `libqrencode`: not allowed |
 | Wi-Fi or mobile data | Qt's network configuration | `Nemo.Connectivity` and ConnMan: not allowed |
 | Settings | `QSettings` in the app's own directory | `Nemo.Configuration`: nothing gained |
 | App lock | An own PIN, stored as a salted hash | The phone's lock code: the `PinQuery` permission is not allowed |

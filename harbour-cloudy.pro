@@ -23,6 +23,8 @@ SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 
 licenses.files = LICENSE
 licenses.path = /usr/share/$${TARGET}/licenses
-INSTALLS += licenses
+qrcodegen.files = src/3rdparty/qrcodegen/LICENSE
+qrcodegen.path = /usr/share/$${TARGET}/licenses/qrcodegen
+INSTALLS += licenses qrcodegen
 
 TRANSLATIONS += translations/harbour-cloudy.ts translations/harbour-cloudy-de.ts

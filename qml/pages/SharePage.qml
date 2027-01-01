@@ -108,6 +108,11 @@ Page {
                     }
                 }
                 MenuItem {
+                    visible: item.link
+                    text: qsTrId("cloudy-share-qr")
+                    onClicked: pageStack.push(Qt.resolvedUrl("QrPage.qml"), { name: page.entry.name, link: modelData.url })
+                }
+                MenuItem {
                     visible: modelData.can_delete !== false
                     //% "Stop sharing"
                     text: qsTrId("cloudy-share-delete")

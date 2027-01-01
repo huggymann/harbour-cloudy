@@ -26,7 +26,7 @@ for RPM in "$@"; do
     for f in usr/bin/harbour-cloudy usr/share/applications/harbour-cloudy.desktop \
              $S/qml/harbour-cloudy.qml $S/qml/cover/CoverPage.qml $S/qml/components/qmldir \
              $S/translations/harbour-cloudy.qm $S/translations/harbour-cloudy-de.qm \
-             $S/licenses/LICENSE; do
+             $S/licenses/LICENSE $S/licenses/qrcodegen/LICENSE; do
       [ -s "$f" ] || { echo "missing: /$f"; bad=1; }
     done
     for size in 86x86 108x108 128x128 172x172; do

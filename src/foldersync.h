@@ -100,6 +100,7 @@ private:
     QSqlDatabase m_db;
     QList<Folder> m_folders;
     QList<int> m_queue;
+    QSet<int> m_erasing; // folders whose files are being deleted on the server, which leads to a run
     QTimer m_regular, m_soon, m_check;
 
     // The folder being worked on.

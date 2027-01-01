@@ -197,6 +197,7 @@ void FolderSync::load()
     m_id = 0;
     m_waiting = m_making = false;
     m_queue.clear();
+    m_erasing.clear(); // their answers are for the account before
     m_folders.clear();
     m_check.stop();
     QSqlQuery q(m_db);
@@ -231,7 +232,7 @@ QVariantList FolderSync::folders() const
     QVariantList list;
     for (const Folder &f : m_folders)
         list << QVariantMap{{QStringLiteral("id"), f.id}, {QStringLiteral("remote"), f.remote}, {QStringLiteral("local"), f.local},
-                            {QStringLiteral("both"), f.both}, {QStringLiteral("busy"), f.id == m_id || m_queue.contains(f.id)},
+                            {QStringLiteral("both"), f.both}, {QStringLiteral("busy"), f.id == m_id || m_queue.contains(f.id) || m_erasing.contains(f.id)},
                             {QStringLiteral("error"), f.error},
                             {QStringLiteral("last"), f.last ? QVariant(QDateTime::fromMSecsSinceEpoch(f.last)) : QVariant()},
                             {QStringLiteral("gone"), f.goneHere.size() + f.goneThere.size()}, {QStringLiteral("kept"), f.kept}};
@@ -313,6 +314,7 @@ void FolderSync::remove(int id)
     if (!find(id))
         return;
     m_queue.removeAll(id);
+    m_erasing.remove(id);
     for (int i = m_folders.size() - 1; i >= 0; --i) {
         if (m_folders.at(i).id == id)
             m_folders.removeAt(i);
@@ -394,7 +396,7 @@ void FolderSync::forget(int id, const QString &path)
 void FolderSync::sync(int id)
 {
     for (const Folder &f : m_folders) {
-        if ((!id || f.id == id) && f.id != m_id && !m_queue.contains(f.id))
+        if ((!id || f.id == id) && f.id != m_id && !m_queue.contains(f.id) && !m_erasing.contains(f.id))
             m_queue << f.id;
     }
     startNext();
@@ -686,7 +688,7 @@ QVariantList FolderSync::deletions(int id) const
 void FolderSync::decide(int id, bool erase)
 {
     Folder *f = find(id);
-    if (!f || id == m_id)
+    if (!f || id == m_id || m_erasing.contains(id))
         return;
     const QStringList there = f->goneThere, here = f->goneHere;
     f->goneThere.clear();
@@ -713,6 +715,7 @@ void FolderSync::decide(int id, bool erase)
                 folder = QFileInfo(folder).path();
         }
     }
+    m_erasing.insert(id);
     emit changed();
     eraseThere(id, here);
 }
@@ -723,6 +726,7 @@ void FolderSync::eraseThere(int id, const QStringList &paths)
     if (!f)
         return;
     if (paths.isEmpty()) {
+        m_erasing.remove(id);
         sync(id);
         return;
     }
@@ -743,6 +747,6 @@ void FolderSync::eraseThere(int id, const QStringList &paths)
         if (Client::ok(reply) || Client::status(reply) >= 400)
             eraseThere(id, paths.mid(1));
         else
-            sync(id); // no connection: asks again
+            eraseThere(id, QStringList()); // no connection: asks again
     });
 }

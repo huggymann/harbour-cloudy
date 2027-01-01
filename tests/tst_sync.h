@@ -425,8 +425,9 @@ private slots:
 
         write(local + "/there", "changed after all"); // no longer what the list shows
         sync->decide(id, true);
-        QTRY_VERIFY(!cloud.nodes.contains("/Docs/here"));
+        QVERIFY(folder()["busy"].toBool()); // from the first deletion to the end of the run after it
         QVERIFY(idle());
+        QVERIFY(!cloud.nodes.contains("/Docs/here"));
         QVERIFY(!QFile::exists(local + "/sub"));
         QCOMPARE(read(local + "/there"), QByteArray("changed after all"));
         QCOMPARE(cloud.data("/Docs/there"), QByteArray("changed after all"));

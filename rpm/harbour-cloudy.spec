@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 Name:       harbour-cloudy
 Summary:    Unofficial client for Nextcloud
-Version:    1.0.0
+Version:    1.0.1
 Release:    1
 License:    GPLv3
 URL:        https://github.com/huggymann/harbour-cloudy
@@ -69,6 +69,9 @@ desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/application
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Jan 01 2027 Cloudy contributors - 1.0.1-1
+- Waiting transfers go on as soon as anything reaches the server
+
 * Fri Jan 01 2027 Cloudy contributors - 1.0.0-1
 - Transfers wait for the server; fixes for text files, lists, logout and the dashboard
 

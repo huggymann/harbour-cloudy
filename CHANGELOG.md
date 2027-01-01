@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.1.0] - 2027-01-01
 
 - **Certificates**: a server with a certificate of its own can be used after comparing its fingerprint.
   Cloudy accepts exactly this one and warns when it changes

@@ -36,7 +36,7 @@ Take the <code>aarch64</code> file for the Xperia 10 II and newer, <code>armv7hl
 - ⬆️ **Uploads and downloads** that continue after an interruption and never replace a file unasked
 - 📤 **Share to your Nextcloud** from the gallery and other apps
 - 🔄 **Synchronised folders**, from the server only or both ways, while Cloudy is open
-- 🔗 **Sharing** by link or with people, with password and expiry date
+- 🔗 **Sharing** by link or with people, with password and expiry date; **file requests**
 - 🖼️ **Pictures, videos, music and text** open in the app
 - 🔐 **Safe login** in your browser, also with two-factor login
 - 🇩🇪🇬🇧 **German and English**
@@ -105,8 +105,10 @@ Downloads are in `Downloads/Cloudy`, for every app to use.
 **Viewing**: pictures with swipe and zoom, video without downloading, text files with
 editing. Music plays on while you do something else, with a list and the lock screen's buttons. Everything else opens in the app that Sailfish has for it.
 
-**Sharing and teamwork**: public links with password and expiry date, people, groups and e-mail;
-read only or with editing. Comments, earlier versions, file locks, activity and notifications.
+**Sharing and teamwork**: public links with password, expiry date and download limit;
+people, groups and e-mail; read only, with editing or with single permissions, and a note if you like.
+With a file request others upload into a folder without seeing what is in it. Leave what was shared with
+you. Comments, earlier versions, file locks, activity and notifications.
 
 **Synchronised folders**: keep a folder of the server on the phone, or have changes go both ways. If a
 file was changed on both sides, both versions stay. Cloudy asks before it deletes anything.

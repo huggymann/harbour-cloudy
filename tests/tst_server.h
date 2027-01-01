@@ -254,6 +254,48 @@ private slots:
         QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "DELETE", api + "/" + id, {}, cb); }), QString());
         QVERIFY(!entry(path).value("shared").toBool());
     }
+    // What ShareOptionsPage sends, and that the server understands it that way.
+    void shareOptions()
+    {
+        const QString shares = "apps/files_sharing/api/v1/shares", path = folder + "/options";
+        QCOMPARE(call([&](const QJSValue &cb) { client->createFolder(this, path, cb); }), QString());
+        const auto create = [&](const QVariantMap &values) {
+            return call([&](const QJSValue &cb) { client->ocs(this, "POST", shares, values, cb); });
+        };
+        QString id;
+        const auto update = [&](const QVariantMap &values) {
+            return call([&](const QJSValue &cb) { client->ocs(this, "PUT", shares + "/" + id, values, cb); });
+        };
+        // A file request: a visitor can't read, and the answer has all the page needs.
+        QCOMPARE(create({{"path", path}, {"shareType", 3}, {"permissions", 4}}), QString());
+        id = result.toMap()["id"].toString();
+        QCOMPARE(result.toMap()["permissions"].toInt() & 15, 4);
+        QCOMPARE(update({{"permissions", 15}}), QString());
+        QCOMPARE(result.toMap()["permissions"].toInt() & 15, 15);
+        QCOMPARE(update({{"permissions", 5}}), QString());
+        QCOMPARE(result.toMap()["permissions"].toInt() & 15, 5);
+        QCOMPARE(update({{"hideDownload", "true"}}), QString());
+        QCOMPARE(result.toMap()["hide_download"].toInt(), 1);
+        QCOMPARE(update({{"hideDownload", "false"}}), QString());
+        QCOMPARE(result.toMap()["hide_download"].toInt(), 0);
+        const QString note = QString::fromUtf8("Bitte bis Freitag & danke\nzweite Zeile ü");
+        QCOMPARE(update({{"note", note}}), QString());
+        QCOMPARE(result.toMap()["note"].toString(), note);
+        QCOMPARE(update({{"note", ""}}), QString());
+        QCOMPARE(result.toMap()["note"].toString(), QString());
+
+        transfers->upload(QUrl::fromLocalFile(make("limited.bin", 10, 9)), folder);
+        QTRY_COMPARE_WITH_TIMEOUT(last(), QString("done"), 30000);
+        QCOMPARE(create({{"path", folder + "/limited.bin"}, {"shareType", 3}}), QString());
+        const QString limit = "apps/files_downloadlimit/api/v1/" + result.toMap()["token"].toString() + "/limit";
+        QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "PUT", limit, {{"limit", 3}}, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "GET", limit, {}, cb); }), QString());
+        QCOMPARE(result.toMap()["limit"].toInt(), 3);
+        QCOMPARE(result.toMap()["count"].toInt(), 0);
+        QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "DELETE", limit, {}, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->ocs(this, "GET", limit, {}, cb); }), QString());
+        QCOMPARE(result.toMap()["limit"].toInt(), 0);
+    }
     void leaveShare()
     {
         if (qEnvironmentVariableIsEmpty("CLOUDY_TEST_OTHER_PASSWORD"))

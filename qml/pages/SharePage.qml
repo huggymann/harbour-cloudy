@@ -24,8 +24,19 @@ Page {
         load()
         if (!error) cloud.folderChanged(entry.path.substring(0, entry.path.lastIndexOf("/")) || "/")
     }
-    function update(share, values) {
-        cloud.ocs(page, "PUT", api + "/" + share.id, values, done)
+    function createLink(values) {
+        values.path = entry.path
+        values.shareType = 3
+        var rules = cloud.capabilities.files_sharing && cloud.capabilities.files_sharing["public"]
+        if (rules && rules.password && rules.password.enforced) { // the server would refuse it
+            var dialog = pageStack.push(Qt.resolvedUrl("PasswordDialog.qml"))
+            dialog.accepted.connect(function() {
+                values.password = dialog.password
+                cloud.ocs(page, "POST", api, values, done)
+            })
+        } else {
+            cloud.ocs(page, "POST", api, values, done)
+        }
     }
 
     Component.onCompleted: load()
@@ -41,6 +52,12 @@ Page {
         PullDownMenu {
             busy: page.busy
             MenuItem {
+                visible: page.entry.isDir && page.entry.permissions.indexOf("C") >= 0
+                //% "Request files"
+                text: qsTrId("cloudy-share-request")
+                onClicked: page.createLink({ permissions: 4 }) // create only: nobody sees what is there
+            }
+            MenuItem {
                 //% "Share with people"
                 text: qsTrId("cloudy-share-people")
                 onClicked: pageStack.push(Qt.resolvedUrl("SharePeoplePage.qml"), { entry: page.entry })
@@ -52,19 +69,24 @@ Page {
             MenuItem {
                 //% "Create link"
                 text: qsTrId("cloudy-share-newlink")
-                onClicked: cloud.ocs(page, "POST", page.api, { path: page.entry.path, shareType: 3 }, page.done)
+                onClicked: page.createLink({})
             }
         }
         delegate: ListItem {
             id: item
             readonly property bool link: modelData.share_type === 3
-            readonly property bool canEdit: (modelData.permissions & 2) !== 0
+            readonly property int rights: modelData.permissions & (page.entry.isDir ? 15 : 3)
+            readonly property string title: link ? (modelData.label
+                                                    //% "Public link"
+                                                    || qsTrId("cloudy-share-link")) : modelData.share_with_displayname
             readonly property string info: {
-                var parts = [canEdit
-                             //% "Can edit"
-                             ? qsTrId("cloudy-share-canedit")
+                var parts = [(rights & 1) === 0 ? qsTrId("cloudy-share-uploadonly")
+                             : rights === 1
                              //% "Read only"
-                             : qsTrId("cloudy-share-readonly")]
+                             ? qsTrId("cloudy-share-readonly")
+                             : rights === (page.entry.isDir ? 15 : 3)
+                             //% "Can edit"
+                             ? qsTrId("cloudy-share-canedit") : qsTrId("cloudy-share-custom")]
                 //% "password"
                 if (modelData.password) parts.push(qsTrId("cloudy-share-haspassword"))
                 //% "until %1"
@@ -72,7 +94,8 @@ Page {
                 return parts.join(" · ")
             }
             contentHeight: Theme.itemSizeMedium
-            onClicked: openMenu()
+            onClicked: pageStack.push(Qt.resolvedUrl("ShareOptionsPage.qml"), { share: modelData, entry: page.entry, heading: title })
+                .changed.connect(function() { page.done("") })
             menu: ContextMenu {
                 MenuItem {
                     visible: item.link
@@ -85,51 +108,7 @@ Page {
                     }
                 }
                 MenuItem {
-                    text: item.canEdit
-                          //% "Make read only"
-                          ? qsTrId("cloudy-share-makeread")
-                          //% "Allow editing"
-                          : qsTrId("cloudy-share-allowedit")
-                    // read 1, change 2, create 4, delete 8, share 16 (stays as it is)
-                    onClicked: page.update(modelData, { permissions: (item.canEdit ? 1 : page.entry.isDir ? 15 : 3)
-                                                                     | (item.link ? 0 : modelData.permissions & 16) })
-                }
-                MenuItem {
-                    visible: item.link || modelData.share_type === 4
-                    text: modelData.password
-                          //% "Remove password"
-                          ? qsTrId("cloudy-share-nopassword")
-                          //% "Set password"
-                          : qsTrId("cloudy-share-setpassword")
-                    onClicked: {
-                        var share = modelData
-                        if (share.password) {
-                            page.update(share, { password: "" })
-                            return
-                        }
-                        var dialog = pageStack.push(Qt.resolvedUrl("PasswordDialog.qml"))
-                        dialog.accepted.connect(function() { page.update(share, { password: dialog.password }) })
-                    }
-                }
-                MenuItem {
-                    text: modelData.expiration
-                          //% "Remove expiry date"
-                          ? qsTrId("cloudy-share-noexpiry")
-                          //% "Set expiry date"
-                          : qsTrId("cloudy-share-setexpiry")
-                    onClicked: {
-                        var share = modelData
-                        if (share.expiration) {
-                            page.update(share, { expireDate: "" })
-                            return
-                        }
-                        var dialog = pageStack.push("Sailfish.Silica.DatePickerDialog", { date: new Date(Date.now() + 7 * 86400000) })
-                        dialog.accepted.connect(function() {
-                            page.update(share, { expireDate: Qt.formatDate(dialog.date, "yyyy-MM-dd") })
-                        })
-                    }
-                }
-                MenuItem {
+                    visible: modelData.can_delete !== false
                     //% "Stop sharing"
                     text: qsTrId("cloudy-share-delete")
                     onClicked: {
@@ -157,9 +136,7 @@ Page {
                 Label {
                     width: parent.width
                     textFormat: Text.PlainText
-                    text: item.link ? (modelData.label
-                                       //% "Public link"
-                                       || qsTrId("cloudy-share-link")) : modelData.share_with_displayname
+                    text: item.title
                     truncationMode: TruncationMode.Fade
                     highlighted: item.highlighted
                 }

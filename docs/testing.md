@@ -66,6 +66,8 @@ start: switch to another test account before.
 - [ ] New album, add selected photos, take one out, rename, delete; the photos are still in Files
 - [ ] Hold a file in the list: the menu moves the files below down
 - [ ] Link with password and expiry date opens in a private browser window
+- [ ] File request: a visitor can upload, but not see the folder
+- [ ] Options of a share with a person: each switch is as set after opening the page again
 - [ ] Leave a received share: it's gone from Files, and its owner still has the files
 - [ ] Take a photo with automatic upload on, also with a memory card as the camera's storage
 - [ ] Upload in flight mode: it waits; switch flight mode off: it goes on

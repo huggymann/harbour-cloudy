@@ -493,30 +493,6 @@
         <source>Link copied</source>
         <translation>Link kopiert</translation>
     </message>
-    <message id="cloudy-share-makeread">
-        <source>Make read only</source>
-        <translation>Nur lesen erlauben</translation>
-    </message>
-    <message id="cloudy-share-allowedit">
-        <source>Allow editing</source>
-        <translation>Bearbeiten erlauben</translation>
-    </message>
-    <message id="cloudy-share-nopassword">
-        <source>Remove password</source>
-        <translation>Passwort entfernen</translation>
-    </message>
-    <message id="cloudy-share-setpassword">
-        <source>Set password</source>
-        <translation>Passwort festlegen</translation>
-    </message>
-    <message id="cloudy-share-noexpiry">
-        <source>Remove expiry date</source>
-        <translation>Ablaufdatum entfernen</translation>
-    </message>
-    <message id="cloudy-share-setexpiry">
-        <source>Set expiry date</source>
-        <translation>Ablaufdatum festlegen</translation>
-    </message>
     <message id="cloudy-share-delete">
         <source>Stop sharing</source>
         <translation>Nicht mehr teilen</translation>
@@ -1140,6 +1116,78 @@
     <message id="cloudy-share-leave">
         <source>Leave this share</source>
         <translation>Diese Freigabe verlassen</translation>
+    </message>
+    <message id="cloudy-share-limit-number">
+        <source>Number of downloads</source>
+        <translation>Anzahl der Downloads</translation>
+    </message>
+    <message id="cloudy-share-note">
+        <source>Note to the recipient</source>
+        <translation>Notiz an den Empfänger</translation>
+    </message>
+    <message id="cloudy-share-permission">
+        <source>Permission</source>
+        <translation>Berechtigung</translation>
+    </message>
+    <message id="cloudy-share-request-hint">
+        <source>Others can upload files, but not see what is in the folder</source>
+        <translation>Andere können Dateien hochladen, aber nicht sehen, was im Ordner ist</translation>
+    </message>
+    <message id="cloudy-share-uploadonly">
+        <source>Only upload</source>
+        <translation>Nur hochladen</translation>
+    </message>
+    <message id="cloudy-share-custom">
+        <source>Custom</source>
+        <translation>Einzeln festlegen</translation>
+    </message>
+    <message id="cloudy-share-create">
+        <source>Upload and create</source>
+        <translation>Hochladen und anlegen</translation>
+    </message>
+    <message id="cloudy-share-change">
+        <source>Change files</source>
+        <translation>Dateien ändern</translation>
+    </message>
+    <message id="cloudy-share-erase">
+        <source>Delete files</source>
+        <translation>Dateien löschen</translation>
+    </message>
+    <message id="cloudy-share-reshare">
+        <source>Share with others</source>
+        <translation>Mit anderen teilen</translation>
+    </message>
+    <message id="cloudy-share-download-hint">
+        <source>Without it, files can only be viewed on the web page</source>
+        <translation>Ohne das lassen sich Dateien nur auf der Webseite ansehen</translation>
+    </message>
+    <message id="cloudy-share-hide">
+        <source>Hide download</source>
+        <translation>Download ausblenden</translation>
+    </message>
+    <message id="cloudy-share-hide-hint">
+        <source>The web page has no button for it. Who knows how can still save the files.</source>
+        <translation>Die Webseite zeigt keinen Knopf dafür. Wer sich auskennt, kann die Dateien trotzdem speichern.</translation>
+    </message>
+    <message id="cloudy-share-limit">
+        <source>Limit downloads</source>
+        <translation>Downloads begrenzen</translation>
+    </message>
+    <message id="cloudy-share-limit-used">
+        <source>%1 of %2 used</source>
+        <translation>%1 von %2 verbraucht</translation>
+    </message>
+    <message id="cloudy-share-limit-hint">
+        <source>After the last one the server deletes the link</source>
+        <translation>Nach dem letzten löscht der Server den Link</translation>
+    </message>
+    <message id="cloudy-share-expiry">
+        <source>Expiry date</source>
+        <translation>Ablaufdatum</translation>
+    </message>
+    <message id="cloudy-share-request">
+        <source>Request files</source>
+        <translation>Dateien anfordern</translation>
     </message>
 </context>
 </TS>

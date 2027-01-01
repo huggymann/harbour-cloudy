@@ -12,6 +12,7 @@
 #include "autoupload.h"
 #include "client.h"
 #include "filemodel.h"
+#include "foldersync.h"
 #include "network.h"
 #include "settings.h"
 #include "transfers.h"
@@ -47,7 +48,9 @@ int main(int argc, char *argv[])
     FileModel::setShared(&client, &settings);
     Transfers transfers(&client, &settings, &network);
     AutoUpload autoUpload(&client, &settings, &transfers);
+    FolderSync folderSync(&client, &transfers);
     QObject::connect(&accounts, &Accounts::removed, &transfers, &Transfers::removeAccount);
+    QObject::connect(&accounts, &Accounts::removed, &folderSync, &FolderSync::removeAccount);
     QObject::connect(&network, &Network::changed, &client, &Client::completeInfo);
     qmlRegisterType<FileModel>("harbour.cloudy", 1, 0, "FileModel");
 
@@ -60,6 +63,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("accounts"), &accounts);
     ctx->setContextProperty(QStringLiteral("transfers"), &transfers);
     ctx->setContextProperty(QStringLiteral("autoUpload"), &autoUpload);
+    ctx->setContextProperty(QStringLiteral("folderSync"), &folderSync);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     // Development aids for testing on a phone over SSH (docs/testing.md); nothing unless set.
     ctx->setContextProperty(QStringLiteral("devPage"), QString::fromUtf8(qgetenv("CLOUDY_PAGE")));

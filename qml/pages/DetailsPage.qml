@@ -90,6 +90,7 @@ Page {
             }
             MenuEntry {
                 icon: "image://theme/icon-m-cloud-download"
+                visible: page.local === "" || !transfers.isSynced(page.entry)
                 text: page.local !== "" ? qsTrId("cloudy-local-remove")
                       //% "Download"
                       : qsTrId("cloudy-details-download")

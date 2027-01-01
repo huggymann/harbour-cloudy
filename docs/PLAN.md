@@ -30,7 +30,7 @@ Inventory from the Android source (`FileAction.kt`, `partial_drawer_entries.xml`
 | New folder, new text file, rename, delete, move, copy, favourite, details, multi-select | WebDAV | Same | 2 |
 | Upload files, photos, videos | WebDAV, chunked upload v2 | Sailfish pickers; upload queue with progress, retry, conflict choice | 3 |
 | Download, open with, send, export | WebDAV | Download queue; opens in Sailfish apps; Sailfish share sheet | 3 |
-| Keep a folder or file in sync / on device | WebDAV | Downloads stay on the phone; "On this phone" view; no two-way sync yet | 3 |
+| Keep a folder or file in sync / on device | WebDAV | Downloads stay on the phone; "On this phone" view. Folders are kept in step, from the server only or both ways, while Cloudy is open; see ADR 0008 | 3, 13 |
 | Image, video, audio, text preview; text editing | WebDAV | Image viewer with zoom and swipe, media player, text view and editor | 4 |
 | Sharing: link, password, expiry, users, groups, e-mail, permissions | OCS `files_sharing` | Same | 5 |
 | Comments, versions, lock | WebDAV, OCS | Comments and versions on the details page; lock where the server supports it | 5 |
@@ -62,6 +62,7 @@ C++14 on Qt 5.6                          src/
    ├─ FileModel       one list: folder, favourites, recent, media, search, trash; cached
    ├─ Transfers       queue in SQLite, chunks, conflicts, files on the phone
    ├─ AutoUpload      new camera photos and videos
+   ├─ FolderSync      folders kept in step (ADR 0008)
    └─ ImageNetwork    previews and avatars for QML's Image, with a disk cache
 ```
 
@@ -70,7 +71,8 @@ Decisions: [0001 stack](decisions/0001-stack.md) · [0002 look](decisions/0002-l
 [0004 server interfaces](decisions/0004-server-interfaces.md) ·
 [0005 background work](decisions/0005-background-work.md) ·
 [0006 one package](decisions/0006-one-package.md) ·
-[0007 Sailfish's services](decisions/0007-sailfish-services.md)
+[0007 Sailfish's services](decisions/0007-sailfish-services.md) ·
+[0008 synchronised folders](decisions/0008-synchronised-folders.md)
 
 ## 3. Stages
 
@@ -92,6 +94,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 10 | Review: own files on the phone are safe, Sailfish's guidelines and services, speed | Each bug found has a test | done; release 0.4.0 |
 | 11 | Share from other apps to Cloudy | A shared file is on the server | done; release 0.5.0 |
 | 12 | Second review: waiting for the server, text files, logout, lists | Each bug found has a test or was seen fixed on the phone | done; release 1.0.0 |
+| 13 | Synchronised folders | Each was used on the phone against a test server | done |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

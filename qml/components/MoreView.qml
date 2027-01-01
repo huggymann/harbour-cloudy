@@ -114,6 +114,12 @@ Item {
                 onClicked: pageStack.push(Qt.resolvedUrl("../pages/LocalPage.qml"))
             }
             MenuEntry {
+                readonly property int questions: folderSync.folders.reduce(function(n, f) { return n + f.gone }, 0)
+                icon: "image://theme/icon-m-sync"
+                text: qsTrId("cloudy-sync-title") + (questions ? " (" + questions + ")" : "")
+                onClicked: pageStack.push(Qt.resolvedUrl("../pages/SyncPage.qml"))
+            }
+            MenuEntry {
                 icon: "image://theme/icon-m-search"
                 //% "Search"
                 text: qsTrId("cloudy-menu-search")

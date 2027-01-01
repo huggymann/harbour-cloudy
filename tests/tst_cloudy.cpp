@@ -9,6 +9,7 @@
 #include "transfers.h"
 #include "tst_offline.h"
 #include "tst_server.h"
+#include "tst_sync.h"
 
 class TestCloudy : public QObject
 {
@@ -189,7 +190,9 @@ private slots:
     }
 };
 
-// "server" as the first argument runs the tests against a real server instead (docs/testing.md).
+// With "server" as the first argument: against a real server (docs/testing.md); with "sync":
+// tst_sync.h. Each is a process with a home of its own, so that they can run at the same time.
+// What follows goes to QtTest, as the name of a single test.
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -197,7 +200,11 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName("tst_cloudy");
     if (argc > 1 && !qstrcmp(argv[1], "server")) {
         TestServer server;
-        return QTest::qExec(&server);
+        return QTest::qExec(&server, argc - 1, argv + 1);
+    }
+    if (argc > 1 && !qstrcmp(argv[1], "sync")) {
+        TestSync sync;
+        return QTest::qExec(&sync, argc - 1, argv + 1);
     }
     TestCloudy unit;
     const int failed = QTest::qExec(&unit, argc, argv);

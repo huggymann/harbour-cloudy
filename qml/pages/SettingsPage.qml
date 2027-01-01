@@ -68,6 +68,14 @@ Page {
                 checked: autoUpload.enabled
                 onClicked: autoUpload.enabled = !autoUpload.enabled
             }
+            ValueButton {
+                //% "Synchronised folders"
+                label: qsTrId("cloudy-sync-title")
+                value: folderSync.folders.length
+                //% "Server folders that are also on the phone"
+                description: qsTrId("cloudy-sync-what")
+                onClicked: pageStack.push(Qt.resolvedUrl("SyncPage.qml"))
+            }
             TextSwitch {
                 //% "Lock with a PIN"
                 text: qsTrId("cloudy-settings-lock")

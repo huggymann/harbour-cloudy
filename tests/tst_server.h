@@ -12,6 +12,7 @@
 #include "client.h"
 #include "davparser.h"
 #include "filemodel.h"
+#include "foldersync.h"
 #include "network.h"
 #include "settings.h"
 #include "transfers.h"
@@ -384,6 +385,79 @@ private slots:
         QSignalSpy changed(client, &Client::folderChanged);
         client->remove(nullptr, folder, QJSValue());
         QVERIFY(changed.wait(30000));
+    }
+    // Two-way synchronisation with everything a real server does to ETags, times and folders.
+    void synchronisedFolder()
+    {
+        const auto put = [this](const QString &path, const QByteArray &data) {
+            bool done = false;
+            client->send("PUT", client->request(client->davUrl(client->filesRoot() + path)), data, this, [&](QNetworkReply *) { done = true; });
+            for (int i = 0; i < 400 && !done; ++i)
+                QTest::qWait(20);
+        };
+        const auto read = [](const QString &path) {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(none)");
+        };
+        const QString remote = folder + "/sync", local = dir.path() + "/home/Docs";
+        QCOMPARE(call([&](const QJSValue &cb) { client->createFolder(this, remote, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->createFolder(this, remote + QString::fromUtf8("/ü 1"), cb); }), QString());
+        put(remote + QString::fromUtf8("/ü 1/a.txt"), "server");
+        QVERIFY(QDir().mkpath(local + "/neu/tief"));
+        QVERIFY(QFile::copy(make("big.bin", 21 * 1024 * 1024, 77), local + "/neu/tief/big.bin")); // in chunks
+        QVERIFY(QFile::copy(make("small.bin", 1000, 78), local + "/small.bin"));
+        FolderSync sync(client, transfers);
+        sync.settle = -5000;
+        const auto state = [&sync]() { return sync.folders().value(0).toMap(); };
+        const auto run = [&]() {
+            sync.sync();
+            for (int i = 0; i < 3000 && state()["busy"].toBool(); ++i)
+                QTest::qWait(20);
+            QCOMPARE(state()["error"].toString(), QString());
+            QVERIFY(!state()["busy"].toBool());
+        };
+        QCOMPARE(sync.add(remote, local, true), QString());
+        run();
+        QCOMPARE(read(local + QString::fromUtf8("/ü 1/a.txt")), QByteArray("server"));
+        QCOMPARE(entry(remote + "/neu/tief/big.bin")["size"].toLongLong(), 21 * 1024 * 1024LL);
+        QCOMPARE(entry(remote + "/small.bin")["size"].toLongLong(), 1000LL);
+
+        // The ETags that came with the uploads are those of the lists: nothing is copied back.
+        QSignalSpy copied(transfers, &Transfers::synced);
+        run();
+        QCOMPARE(copied.size(), 0);
+        QVERIFY(transfers->isSynced(entry(remote + "/neu/tief/big.bin")));
+        QVERIFY(transfers->isSynced(entry(remote + "/small.bin")));
+
+        QTest::qWait(1100);
+        put(remote + QString::fromUtf8("/ü 1/a.txt"), "changed there"); // deep below: is it noticed?
+        { QFile f(local + "/small.bin"); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("changed here"); }
+        run();
+        QCOMPARE(read(local + QString::fromUtf8("/ü 1/a.txt")), QByteArray("changed there"));
+        QCOMPARE(entry(remote + "/small.bin")["size"].toInt(), 12);
+
+        QTest::qWait(1100);
+        put(remote + "/small.bin", "there again");
+        { QFile f(local + "/small.bin"); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("here again, longer"); }
+        run();
+        QCOMPARE(read(local + "/small.bin"), QByteArray("there again"));
+        QCOMPARE(read(local + "/small (phone).bin"), QByteArray("here again, longer"));
+        QCOMPARE(entry(remote + "/small (phone).bin")["size"].toInt(), 18);
+
+        QVERIFY(QFile::remove(local + "/small.bin"));
+        QVERIFY(QFile::remove(local + "/small (phone).bin"));
+        QCOMPARE(call([&](const QJSValue &cb) { client->remove(this, remote + QString::fromUtf8("/ü 1"), cb); }), QString());
+        run();
+        QCOMPARE(state()["gone"].toInt(), 3);
+        put(remote + "/small.bin", "new after the question"); // must not be deleted
+        sync.decide(state()["id"].toInt(), true);
+        QTest::qWait(500);
+        run();
+        QVERIFY(!exists(remote + "/small (phone).bin"));
+        QVERIFY(!QFile::exists(local + QString::fromUtf8("/ü 1")));
+        QCOMPARE(read(local + "/small.bin"), QByteArray("new after the question"));
+        sync.remove(state()["id"].toInt());
+        transfers->syncedFile = nullptr;
     }
 };
 

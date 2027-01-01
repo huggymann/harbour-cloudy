@@ -13,7 +13,7 @@ Store allows it. What is allowed is in the validator, not in old forum posts:
 | The phone's Nextcloud account | Nothing; Cloudy has its own login | `Sailfish.Accounts`: allowed, but the permission covers creating, changing and deleting all accounts. An app password of its own can be revoked alone |
 | New photos | Qt's folder watcher on the camera's folders | Tracker and `QtDocGallery`: not allowed |
 | Upload in the background | Nothing (0005) | Buteo: its plugins can't be in a Store package. [sailfish-account-nextcloud](https://github.com/huggymann/sailfish-account-nextcloud) does it for the phone's own Nextcloud account |
-| Choosing files | `Sailfish.Pickers` (uses the phone's index, hence `MediaIndexing`) | An own file browser |
+| Choosing files and folders | `Sailfish.Pickers` (uses the phone's index, hence `MediaIndexing`) | An own file browser |
 | Files from other apps' share menu | `ShareProvider` of `Sailfish.Share`, started over D-Bus (`ExecDBus`) | A plugin for the transfer engine: not allowed |
 | Sending files to other apps | `Sailfish.Share`, `Qt.openUrlExternally` | |
 | Notifications | `Nemo.Notifications` | |

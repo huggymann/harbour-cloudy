@@ -35,6 +35,7 @@ Take the <code>aarch64</code> file for the Xperia 10 II and newer, <code>armv7hl
 - 📁 **All your files**, as a list or a grid with previews
 - ⬆️ **Uploads and downloads** that continue after an interruption and never replace a file unasked
 - 📤 **Share to your Nextcloud** from the gallery and other apps
+- 🔄 **Synchronised folders**, from the server only or both ways, while Cloudy is open
 - 🔗 **Sharing** by link or with people, with password and expiry date
 - 🖼️ **Pictures, videos, music and text** open in the app
 - 🔐 **Safe login** in your browser, also with two-factor login
@@ -107,6 +108,9 @@ editing. Everything else opens in the app that Sailfish has for it.
 **Sharing and teamwork**: public links with password and expiry date, people, groups and e-mail;
 read only or with editing. Comments, earlier versions, file locks, activity and notifications.
 
+**Synchronised folders**: keep a folder of the server on the phone, or have changes go both ways. If a
+file was changed on both sides, both versions stay. Cloudy asks before it deletes anything.
+
 **Phone**: new camera photos upload by themselves while Cloudy is open. PIN lock. The cover shows
 the progress. Several accounts.
 
@@ -117,7 +121,7 @@ the progress. Several accounts.
 | Sync, uploads and notifications while the app is closed | The Jolla Store allows no background services. Cloudy keeps working while it is minimised |
 | End-to-end encrypted folders | A mistake there destroys files; they stay closed in Cloudy |
 | Contacts and calendar | Sailfish does it: Settings → Accounts → Nextcloud |
-| Two-way folder sync, document scan, assistant | Not yet |
+| Document scan, assistant | Not yet |
 
 The full comparison is in the [plan](docs/PLAN.md).
 

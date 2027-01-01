@@ -3,6 +3,12 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+- **Synchronised folders**: keep a folder of the server on the phone, or have changes go both ways. If
+  a file was changed on both sides, both versions stay; before deleting anything Cloudy asks
+- A folder can be created where you choose one
+
 ## [1.0.1] - 2027-01-01
 
 - Waiting transfers go on as soon as anything else reaches the server, such as refreshing a folder

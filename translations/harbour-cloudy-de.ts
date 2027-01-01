@@ -1,8 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="de">
 <context>
-    <name></name>
+    <name />
     <message id="cloudy-accounts-title">
         <source>Accounts</source>
         <translation>Konten</translation>
@@ -40,7 +39,7 @@
         <translation>Eigentümer</translation>
     </message>
     <message id="cloudy-files-encrypted">
-        <source>End-to-end encrypted. Cloudy can&apos;t open it</source>
+        <source>End-to-end encrypted. Cloudy can't open it</source>
         <translation>Ende-zu-Ende-verschlüsselt, nicht zu öffnen</translation>
     </message>
     <message id="cloudy-files-title">
@@ -251,7 +250,7 @@
         <translation>Das ist keine Serveradresse</translation>
     </message>
     <message id="cloudy-login-noflow">
-        <source>This server can&apos;t log in through the browser. Use an app password instead</source>
+        <source>This server can't log in through the browser. Use an app password instead</source>
         <translation>Dieser Server erlaubt keine Anmeldung über den Browser. Verwende ein App-Passwort</translation>
     </message>
     <message id="cloudy-login-wrong">
@@ -295,15 +294,15 @@
         <translation>Der Server antwortet mit Fehler %1</translation>
     </message>
     <message id="cloudy-err-certificate">
-        <source>The server&apos;s certificate is not trusted</source>
+        <source>The server's certificate is not trusted</source>
         <translation>Dem Zertifikat des Servers wird nicht vertraut</translation>
     </message>
     <message id="cloudy-err-network">
-        <source>The server can&apos;t be reached</source>
+        <source>The server can't be reached</source>
         <translation>Der Server ist nicht erreichbar</translation>
     </message>
     <message id="cloudy-err-answer">
-        <source>The server&apos;s answer could not be read</source>
+        <source>The server's answer could not be read</source>
         <translation>Die Antwort des Servers konnte nicht gelesen werden</translation>
     </message>
     <message id="cloudy-cover-left" numerus="yes">
@@ -418,7 +417,7 @@
         <translation>Beliebige Dateien</translation>
     </message>
     <message id="cloudy-image-error">
-        <source>This image can&apos;t be shown</source>
+        <source>This image can't be shown</source>
         <translation>Dieses Bild kann nicht angezeigt werden</translation>
     </message>
     <message id="cloudy-menu-local">
@@ -434,7 +433,7 @@
         <translation>Hier erscheinen Dateien, die du herunterlädst</translation>
     </message>
     <message id="cloudy-media-error">
-        <source>This file can&apos;t be played</source>
+        <source>This file can't be played</source>
         <translation>Diese Datei kann nicht abgespielt werden</translation>
     </message>
     <message id="cloudy-menu-shared">
@@ -594,11 +593,11 @@
         <translation>Keine früheren Versionen</translation>
     </message>
     <message id="cloudy-transfer-name">
-        <source>This file name can&apos;t be used on the phone</source>
+        <source>This file name can't be used on the phone</source>
         <translation>Dieser Dateiname ist auf dem Telefon nicht möglich</translation>
     </message>
     <message id="cloudy-transfer-write">
-        <source>The file can&apos;t be saved on the phone</source>
+        <source>The file can't be saved on the phone</source>
         <translation>Auf dem Telefon nicht zu speichern</translation>
     </message>
     <message id="cloudy-transfer-changed">
@@ -640,14 +639,6 @@
     <message id="cloudy-lock-pin">
         <source>PIN</source>
         <translation>PIN</translation>
-    </message>
-    <message id="cloudy-settings-autoupload">
-        <source>Upload new photos and videos</source>
-        <translation>Neue Fotos und Videos hochladen</translation>
-    </message>
-    <message id="cloudy-settings-autoupload-hint">
-        <source>While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it.</source>
-        <translation>Solange Cloudy offen ist, in den Ordner %1. Zwischendurch aufgenommene Fotos werden beim Öffnen nachgeholt.</translation>
     </message>
     <message id="cloudy-settings-lock">
         <source>Lock with a PIN</source>
@@ -769,7 +760,7 @@
         <translation>Mehr</translation>
     </message>
     <message id="cloudy-login-emptypage">
-        <source>Does the page stay empty? Sailfish&apos;s browser can&apos;t show the login of some newer Nextcloud versions. Use an app password, or open the link in another browser, for example on a computer, and leave Cloudy open.</source>
+        <source>Does the page stay empty? Sailfish's browser can't show the login of some newer Nextcloud versions. Use an app password, or open the link in another browser, for example on a computer, and leave Cloudy open.</source>
         <translation>Bleibt die Seite leer? Der Browser von Sailfish kann die Anmeldung mancher neuerer Nextcloud-Versionen nicht anzeigen. Verwende ein App-Passwort oder öffne den Link in einem anderen Browser, zum Beispiel am Computer, und lass Cloudy dabei offen.</translation>
     </message>
     <message id="cloudy-files-new">
@@ -785,7 +776,7 @@
         <translation>Passwort</translation>
     </message>
     <message id="cloudy-share-unreadable" numerus="yes">
-        <source>Cloudy can&apos;t read %n file(s)</source>
+        <source>Cloudy can't read %n file(s)</source>
         <translation>
             <numerusform>Cloudy kann %n Datei nicht lesen</numerusform>
             <numerusform>Cloudy kann %n Dateien nicht lesen</numerusform>
@@ -810,6 +801,190 @@
     <message id="cloudy-comments-none">
         <source>No comments</source>
         <translation>Keine Kommentare</translation>
+    </message>
+    <message id="cloudy-sync-title">
+        <source>Synchronised folders</source>
+        <translation>Synchronisierte Ordner</translation>
+    </message>
+    <message id="cloudy-sync-direction">
+        <source>Direction</source>
+        <translation>Richtung</translation>
+    </message>
+    <message id="cloudy-sync-down">
+        <source>Server to phone</source>
+        <translation>Vom Server zum Telefon</translation>
+    </message>
+    <message id="cloudy-sync-both">
+        <source>Both ways</source>
+        <translation>In beide Richtungen</translation>
+    </message>
+    <message id="cloudy-sync-both-hint">
+        <source>New and changed files go in both directions. If a file was changed on both sides, both versions stay.</source>
+        <translation>Neue und geänderte Dateien gehen in beide Richtungen. Wurde eine Datei auf beiden Seiten geändert, bleiben beide Fassungen.</translation>
+    </message>
+    <message id="cloudy-sync-down-hint">
+        <source>New and changed files come to the phone. Nothing on the server is changed. Files you delete on the phone stay deleted there until they change on the server.</source>
+        <translation>Neue und geänderte Dateien kommen aufs Telefon. Auf dem Server wird nichts geändert. Was du auf dem Telefon löschst, bleibt dort gelöscht, bis es sich auf dem Server ändert.</translation>
+    </message>
+    <message id="cloudy-sync-hint">
+        <source>Before Cloudy deletes anything, it asks. Hidden files and empty folders are left out. This works while Cloudy is open.</source>
+        <translation>Bevor Cloudy etwas löscht, fragt es. Versteckte Dateien und leere Ordner werden ausgelassen. Das alles geschieht, solange Cloudy offen ist.</translation>
+    </message>
+    <message id="cloudy-files-newfolder">
+        <source>New folder</source>
+        <translation>Neuer Ordner</translation>
+    </message>
+    <message id="cloudy-sync-what">
+        <source>Server folders that are also on the phone</source>
+        <translation>Ordner vom Server, die auch auf dem Telefon sind</translation>
+    </message>
+    <message id="cloudy-sync-start">
+        <source>Synchronise</source>
+        <translation>Synchronisieren</translation>
+    </message>
+    <message id="cloudy-sync-local">
+        <source>Folder on the phone</source>
+        <translation>Ordner auf dem Telefon</translation>
+    </message>
+    <message id="cloudy-sync-local-hint">
+        <source>It is created if it isn't there. Files that are in it already stay.</source>
+        <translation>Er wird angelegt, wenn es ihn nicht gibt. Dateien, die schon darin sind, bleiben.</translation>
+    </message>
+    <message id="cloudy-sync-end">
+        <source>End the synchronisation</source>
+        <translation>Synchronisation beenden</translation>
+    </message>
+    <message id="cloudy-sync-now">
+        <source>Synchronise now</source>
+        <translation>Jetzt synchronisieren</translation>
+    </message>
+    <message id="cloudy-sync-where">
+        <source>On the phone: %1</source>
+        <translation>Auf dem Telefon: %1</translation>
+    </message>
+    <message id="cloudy-sync-state">
+        <source>State</source>
+        <translation>Stand</translation>
+    </message>
+    <message id="cloudy-sync-busy">
+        <source>Synchronising</source>
+        <translation>Wird synchronisiert</translation>
+    </message>
+    <message id="cloudy-sync-last">
+        <source>Last time: %1</source>
+        <translation>Zuletzt: %1</translation>
+    </message>
+    <message id="cloudy-sync-never">
+        <source>Not yet</source>
+        <translation>Noch nie</translation>
+    </message>
+    <message id="cloudy-sync-kept">
+        <source>Changed on both sides</source>
+        <translation>Auf beiden Seiten geändert</translation>
+    </message>
+    <message id="cloudy-sync-kept-count" numerus="yes">
+        <source>%n file(s). The phone's version has “(phone)” in its name</source>
+        <translation>
+            <numerusform>%n Datei. Die Fassung vom Telefon hat „(phone)“ im Namen</numerusform>
+            <numerusform>%n Dateien. Die Fassung vom Telefon hat „(phone)“ im Namen</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-deleted">
+        <source>Deleted files</source>
+        <translation>Gelöschte Dateien</translation>
+    </message>
+    <message id="cloudy-sync-deleted-hint">
+        <source>These files were deleted on one side. Delete them on the other side as well? On the phone that is final; on the server they go to the deleted files.</source>
+        <translation>Diese Dateien wurden auf einer Seite gelöscht. Auch auf der anderen Seite löschen? Auf dem Telefon ist das endgültig, auf dem Server kommen sie zu den gelöschten Dateien.</translation>
+    </message>
+    <message id="cloudy-sync-erase" numerus="yes">
+        <source>Delete %n file(s)</source>
+        <translation>
+            <numerusform>%n Datei löschen</numerusform>
+            <numerusform>%n Dateien löschen</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-restore">
+        <source>Bring them back</source>
+        <translation>Zurückholen</translation>
+    </message>
+    <message id="cloudy-sync-keep">
+        <source>Keep them on the phone</source>
+        <translation>Auf dem Telefon behalten</translation>
+    </message>
+    <message id="cloudy-sync-deleted-here">
+        <source>Deleted on the phone</source>
+        <translation>Auf dem Telefon gelöscht</translation>
+    </message>
+    <message id="cloudy-sync-deleted-there">
+        <source>Deleted on the server</source>
+        <translation>Auf dem Server gelöscht</translation>
+    </message>
+    <message id="cloudy-sync-gone" numerus="yes">
+        <source>%n deleted file(s): tap to decide</source>
+        <translation>
+            <numerusform>%n gelöschte Datei: tippen und entscheiden</numerusform>
+            <numerusform>%n gelöschte Dateien: tippen und entscheiden</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-add">
+        <source>Synchronise a folder</source>
+        <translation>Ordner synchronisieren</translation>
+    </message>
+    <message id="cloudy-sync-none">
+        <source>No synchronised folders</source>
+        <translation>Keine synchronisierten Ordner</translation>
+    </message>
+    <message id="cloudy-sync-none-hint">
+        <source>Pull down to keep a folder of the server on the phone</source>
+        <translation>Nach unten ziehen, um einen Ordner vom Server auf dem Telefon zu behalten</translation>
+    </message>
+    <message id="cloudy-sync-toohigh">
+        <source>Choose a folder inside one of the phone's folders, such as Documents</source>
+        <translation>Wähle einen Ordner innerhalb eines Ordners des Telefons, zum Beispiel in Dokumente</translation>
+    </message>
+    <message id="cloudy-sync-taken">
+        <source>This folder, or one inside or above it, is already synchronised or used by Cloudy</source>
+        <translation>Dieser Ordner oder einer darin oder darüber wird schon synchronisiert oder von Cloudy benutzt</translation>
+    </message>
+    <message id="cloudy-sync-readonly">
+        <source>Cloudy can't write to this folder</source>
+        <translation>Cloudy kann in diesen Ordner nicht schreiben</translation>
+    </message>
+    <message id="cloudy-sync-nofolder">
+        <source>The folder is no longer on the server</source>
+        <translation>Den Ordner gibt es auf dem Server nicht mehr</translation>
+    </message>
+    <message id="cloudy-sync-nolocal">
+        <source>The folder on the phone is gone. Is the memory card missing?</source>
+        <translation>Der Ordner auf dem Telefon ist weg. Fehlt die Speicherkarte?</translation>
+    </message>
+    <message id="cloudy-sync-clash" numerus="yes">
+        <source>%n file(s) can't be synchronised: the name belongs to a folder on the other side</source>
+        <translation>
+            <numerusform>%n Datei kann nicht synchronisiert werden: Der Name gehört auf der anderen Seite zu einem Ordner</numerusform>
+            <numerusform>%n Dateien können nicht synchronisiert werden: Die Namen gehören auf der anderen Seite zu Ordnern</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-nomkdir">
+        <source>A folder can't be created on the server</source>
+        <translation>Ein Ordner kann auf dem Server nicht angelegt werden</translation>
+    </message>
+    <message id="cloudy-transfer-changing">
+        <source>The file changed during its upload</source>
+        <translation>Die Datei hat sich während des Hochladens geändert</translation>
+    </message>
+    <message id="cloudy-pick">
+        <source>Select</source>
+        <translation>Auswählen</translation>
+    </message>
+    <message id="cloudy-settings-autoupload">
+        <source>Upload new photos and videos</source>
+        <translation>Neue Fotos und Videos hochladen</translation>
+    </message>
+    <message id="cloudy-settings-autoupload-hint">
+        <source>While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it.</source>
+        <translation>Solange Cloudy offen ist, in den Ordner %1. Zwischendurch aufgenommene Fotos werden beim Öffnen nachgeholt.</translation>
     </message>
 </context>
 </TS>

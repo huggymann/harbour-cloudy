@@ -8,6 +8,8 @@
 //    edited, or that isn't Cloudy's, stays; the server's version goes beside it under a new name.
 //  - Nothing on the server is replaced unless the user said so: an upload whose name is taken
 //    waits in the state "conflict".
+//  - Files of synchronised folders (foldersync.h) use the same queue. They may replace the version
+//    the folder was last in step with, and nothing else.
 #ifndef CLOUDY_TRANSFERS_H
 #define CLOUDY_TRANSFERS_H
 
@@ -41,6 +43,9 @@ struct Transfer
     QString fileId; // download
     QString chunks; // upload: name of the chunk folder on the server
     bool replace = false;
+    qint64 mtime = 0; // upload: seconds; of the file the chunks are from
+    int sync = 0;     // the synchronised folder it belongs to
+    QString expect;   // its download: the stamp() of the file it may replace
 };
 
 class Transfers : public QAbstractListModel
@@ -80,11 +85,24 @@ public:
     // The account was logged out: forgets its queue and what was begun. Finished downloads stay.
     void removeAccount(const QString &account);
 
+    // For synchronised folders. `expect` is the stamp of the file on the phone as it was after the
+    // last time. Any other file there gets a new name, unless it has the same content. `etag` is the
+    // version on the server to replace, "" if there should be none.
+    void syncDownload(int sync, const FileEntry &entry, const QString &local, const QString &expect);
+    void syncUpload(int sync, const QString &local, const QString &remote, const QString &etag);
+    int openOf(int sync) const; // waiting or active
+    void removeSync(int sync);
+    static QString stamp(const QString &local); // size and time; "" if there is no such file
+    // Where a synchronised folder has this version of a file, or "".
+    std::function<QString(const QString &remote, const QString &etag)> syncedFile;
+    void beginWrite(); // before changing the database
+
     int pause = 2000; // ms before the first new try, then twice as long each time
 
     // The copy on the phone, "" if there is none or the server has another version by now. It may
     // have been edited since.
     Q_INVOKABLE QString localFile(const QVariantMap &entry) const;
+    Q_INVOKABLE bool isSynced(const QVariantMap &entry) const; // that copy is a synchronised folder's
     Q_INVOKABLE void removeLocal(const QString &remote);
     Q_INVOKABLE QVariantList localFiles() const;
 
@@ -106,14 +124,18 @@ signals:
     void failed(const QString &remote, const QString &error);
     // The file at `local` was edited or isn't Cloudy's; the download was saved as `saved`.
     void keptLocal(const QString &local, const QString &saved);
+    // Both sides have the same version now: the one with this ETag, size and time (in seconds).
+    void synced(int sync, const QString &remote, const QString &etag, qint64 size, qint64 mtime);
+    void syncFailed(int sync, const QString &remote, const QString &error); // "": it changed meanwhile
+    void syncKept(int sync, const QString &copy); // the phone's own version, under its new name
 
 private:
     void load();
     void add(Transfer t);
     void save(const Transfer &t);
     void forget(int id);
-    void beginWrite(); // before changing the database
     void commit();
+    bool putInPlace(Transfer *t, QFile *part); // a synchronised file; false: it can't be written
     bool unchanged(const QString &local) const; // still as Cloudy saved it
     QString freePath(const Transfer &t) const;  // where the finished download goes
     Transfer *find(int id);
@@ -134,6 +156,7 @@ private:
     void putChunk(int id);
     void joinChunks(int id);
     void moveChunks(int id);
+    void finishUpload(int id, QNetworkReply *reply);
     QNetworkReply *watch(int id, QNetworkReply *reply, std::function<void(QNetworkReply *)> done, int timeout = 60000);
     QString base() const;
     QString chunkRoot(const Transfer &t) const;

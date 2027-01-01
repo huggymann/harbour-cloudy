@@ -8,4 +8,4 @@ QT += testlib network qml sql gui
 DEFINES += APP_VERSION=\\\"test\\\"
 include(../src/core.pri)
 SOURCES += tst_cloudy.cpp fake_secretstore.cpp ../src/accounts.cpp
-HEADERS += tst_server.h tst_offline.h fake_server.h fake_secretstore.h ../src/accounts.h ../src/secretstore.h
+HEADERS += tst_server.h tst_offline.h tst_sync.h fake_server.h fake_secretstore.h ../src/accounts.h ../src/secretstore.h

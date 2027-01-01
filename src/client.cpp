@@ -354,6 +354,31 @@ void Client::createFolder(QObject *page, const QString &path, const QJSValue &ca
     simple("MKCOL", request(davUrl(filesRoot() + path)), QByteArray(), page, {Dav::parentPath(path)}, callback);
 }
 
+void Client::makeFolder(const QString &path, QObject *context, std::function<void(bool)> done, bool again)
+{
+    if (path.size() < 2) {
+        done(true);
+        return;
+    }
+    send("MKCOL", request(davUrl(filesRoot() + path)), QByteArray(), context,
+         [this, path, context, done, again](QNetworkReply *reply) {
+        if (ok(reply))
+            emit folderChanged(Dav::parentPath(path));
+        if (ok(reply) || status(reply) == 405) { // 405: it is there
+            done(true);
+        } else if (status(reply) == 409 && !again) { // the one above is missing
+            makeFolder(Dav::parentPath(path), context, [this, path, context, done](bool made) {
+                if (made)
+                    makeFolder(path, context, done, true);
+                else
+                    done(false);
+            });
+        } else {
+            done(false);
+        }
+    });
+}
+
 void Client::createFile(QObject *page, const QString &path, const QString &text, const QJSValue &callback)
 {
     QNetworkRequest r = request(davUrl(filesRoot() + path));

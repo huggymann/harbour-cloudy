@@ -64,6 +64,8 @@ public:
     // Calls done when finished unless `context` or the account is gone by then.
     QNetworkReply *send(const QByteArray &verb, const QNetworkRequest &request, const QByteArray &body,
                         QObject *context, Done done);
+    // The folder and those above it, as far as they are missing.
+    void makeFolder(const QString &path, QObject *context, std::function<void(bool)> done, bool again = false);
     static int status(QNetworkReply *reply);
     static bool ok(QNetworkReply *reply);
     static QString errorText(QNetworkReply *reply); // for people; empty when ok

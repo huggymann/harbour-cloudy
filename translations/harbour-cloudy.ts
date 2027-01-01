@@ -641,14 +641,6 @@
         <source>PIN</source>
         <translation type="unfinished"></translation>
     </message>
-    <message id="cloudy-settings-autoupload">
-        <source>Upload new photos and videos</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message id="cloudy-settings-autoupload-hint">
-        <source>While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it.</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message id="cloudy-settings-lock">
         <source>Lock with a PIN</source>
         <translation type="unfinished"></translation>
@@ -809,6 +801,190 @@
     </message>
     <message id="cloudy-comments-none">
         <source>No comments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-title">
+        <source>Synchronised folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-direction">
+        <source>Direction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-down">
+        <source>Server to phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-both">
+        <source>Both ways</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-both-hint">
+        <source>New and changed files go in both directions. If a file was changed on both sides, both versions stay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-down-hint">
+        <source>New and changed files come to the phone. Nothing on the server is changed. Files you delete on the phone stay deleted there until they change on the server.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-hint">
+        <source>Before Cloudy deletes anything, it asks. Hidden files and empty folders are left out. This works while Cloudy is open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-files-newfolder">
+        <source>New folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-what">
+        <source>Server folders that are also on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-start">
+        <source>Synchronise</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-local">
+        <source>Folder on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-local-hint">
+        <source>It is created if it isn&apos;t there. Files that are in it already stay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-end">
+        <source>End the synchronisation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-now">
+        <source>Synchronise now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-where">
+        <source>On the phone: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-state">
+        <source>State</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-busy">
+        <source>Synchronising</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-last">
+        <source>Last time: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-never">
+        <source>Not yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-kept">
+        <source>Changed on both sides</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-kept-count" numerus="yes">
+        <source>%n file(s). The phone&apos;s version has “(phone)” in its name</source>
+        <translation>
+            <numerusform>%n file. The phone&apos;s version has “(phone)” in its name</numerusform>
+            <numerusform>%n files. The phone&apos;s versions have “(phone)” in their names</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-deleted">
+        <source>Deleted files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-deleted-hint">
+        <source>These files were deleted on one side. Delete them on the other side as well? On the phone that is final; on the server they go to the deleted files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-erase" numerus="yes">
+        <source>Delete %n file(s)</source>
+        <translation>
+            <numerusform>Delete %n file</numerusform>
+            <numerusform>Delete %n files</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-restore">
+        <source>Bring them back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-keep">
+        <source>Keep them on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-deleted-here">
+        <source>Deleted on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-deleted-there">
+        <source>Deleted on the server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-gone" numerus="yes">
+        <source>%n deleted file(s): tap to decide</source>
+        <translation>
+            <numerusform>%n deleted file: tap to decide</numerusform>
+            <numerusform>%n deleted files: tap to decide</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-add">
+        <source>Synchronise a folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-none">
+        <source>No synchronised folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-none-hint">
+        <source>Pull down to keep a folder of the server on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-toohigh">
+        <source>Choose a folder inside one of the phone&apos;s folders, such as Documents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-taken">
+        <source>This folder, or one inside or above it, is already synchronised or used by Cloudy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-readonly">
+        <source>Cloudy can&apos;t write to this folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-nofolder">
+        <source>The folder is no longer on the server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-nolocal">
+        <source>The folder on the phone is gone. Is the memory card missing?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-sync-clash" numerus="yes">
+        <source>%n file(s) can&apos;t be synchronised: the name belongs to a folder on the other side</source>
+        <translation>
+            <numerusform>%n file can&apos;t be synchronised: the name belongs to a folder on the other side</numerusform>
+            <numerusform>%n files can&apos;t be synchronised: the names belong to folders on the other side</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-sync-nomkdir">
+        <source>A folder can&apos;t be created on the server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-transfer-changing">
+        <source>The file changed during its upload</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-pick">
+        <source>Select</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-settings-autoupload">
+        <source>Upload new photos and videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-settings-autoupload-hint">
+        <source>While Cloudy is open, to the folder %1. Photos taken in between are caught up when you open it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

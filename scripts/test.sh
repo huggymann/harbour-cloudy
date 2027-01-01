@@ -22,14 +22,17 @@ docker run --rm -i -e SFOS="$SFOS" $CACHE ${DOCKER_NETWORK:+--network "$DOCKER_N
     sb2 -t $T qmake tests.pro >/dev/null
     sb2 -t $T make -j2 >/dev/null 2>build.log || { cat build.log; exit 1; }
     export QT_QPA_PLATFORM=offscreen
-    if [ -n "${CLOUDY_TEST_SERVER:-}" ]; then
-        # With a home of its own: both would use the same database and settings.
+    # At the same time, each with a home of its own for its database and settings.
+    bad=0
+    rm -f *.end
+    for part in sync ${CLOUDY_TEST_SERVER:+server}; do
         H=$(mktemp -d) && mkdir $H/Downloads
-        sb2 -t $T env HOME=$H ./tst_cloudy server > server.log 2>&1 & server=$!
-    fi
-    sb2 -t $T ./tst_cloudy
-    if [ -n "${server:-}" ]; then
-        wait $server && bad=0 || bad=$?
-        cat server.log
-        exit $bad
-    fi'
+        sb2 -t $T env HOME=$H ./tst_cloudy $part > $part.log 2>&1 && echo 0 > $part.end || echo 1 > $part.end &
+    done
+    sb2 -t $T ./tst_cloudy || bad=1
+    wait
+    for part in sync ${CLOUDY_TEST_SERVER:+server}; do
+        cat $part.log
+        [ "$(cat $part.end)" = 0 ] || bad=1
+    done
+    exit $bad'

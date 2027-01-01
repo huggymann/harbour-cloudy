@@ -25,6 +25,19 @@ Page {
         id: list
         anchors.fill: parent
         model: folders
+        PullDownMenu {
+            visible: folders.canCreate
+            MenuItem {
+                //% "New folder"
+                text: qsTrId("cloudy-files-newfolder")
+                onClicked: {
+                    var dialog = pageStack.push(Qt.resolvedUrl("NameDialog.qml"), { title: text })
+                    dialog.accepted.connect(function() {
+                        cloud.createFolder(page, (page.path === "/" ? "" : page.path) + "/" + dialog.name, app.report)
+                    })
+                }
+            }
+        }
         header: Column {
             width: parent.width
             onHeightChanged: if (list.contentY <= 0) list.positionViewAtBeginning() // see FilesView

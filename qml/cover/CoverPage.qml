@@ -11,7 +11,7 @@ CoverBackground {
     }
     Column {
         visible: transfers.active
-        anchors.centerIn: parent
+        anchors { centerIn: parent; verticalCenterOffset: -Theme.paddingLarge } // room for the action
         width: parent.width - 2 * Theme.paddingMedium
         spacing: Theme.paddingLarge
         ProgressCircle {
@@ -28,5 +28,9 @@ CoverBackground {
             //% "%n transfer(s) left"
             text: qsTrId("cloudy-cover-left", transfers.openCount)
         }
+    }
+    CoverActionList {
+        enabled: accounts.state === "ready"
+        CoverAction { iconSource: "image://theme/icon-cover-search"; onTriggered: app.search() }
     }
 }

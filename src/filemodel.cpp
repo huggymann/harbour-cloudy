@@ -304,6 +304,29 @@ QVariantMap FileModel::get(int row) const
     return row >= 0 && row < m_entries.size() ? m_entries.at(row).toMap() : QVariantMap();
 }
 
+int FileModel::rowOf(const QString &path) const
+{
+    for (int i = 0; i < m_entries.size(); ++i) {
+        if (m_entries.at(i).path == path)
+            return i;
+    }
+    return -1;
+}
+
+QObject *FileModel::images() const
+{
+    auto *model = new FileModel;
+    if (client) { // it stays as it is
+        client->disconnect(model);
+        settings->disconnect(model);
+    }
+    for (const FileEntry &e : m_entries) {
+        if (!e.isDir && e.hasPreview && e.mime.startsWith(QLatin1String("image/")))
+            model->m_entries.append(e);
+    }
+    return model;
+}
+
 void FileModel::toggleSelected(int row)
 {
     if (row < 0 || row >= m_entries.size())

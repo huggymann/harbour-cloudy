@@ -18,6 +18,20 @@ from scratch with Silica. Plan and feature map: `docs/PLAN.md`; decisions: `docs
 - No phone address, password or token in the repository or a package.
 - On a phone, stop the running copy before starting another.
 
+## Design decisions
+
+Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 0007.
+
+- Use Sailfish's own parts first, if the validator's `allowed_*.conf` in the SDK image list them.
+- Passwords: Sailfish Secrets only. Never in settings, logs or the database.
+- Login: Nextcloud's login flow in the browser, or an app password. Not the phone's Nextcloud
+  account: its permission covers all accounts.
+- New photos: `QFileSystemWatcher` on the camera's folders. Tracker and QtDocGallery are not allowed.
+- No Buteo plugin: it can't be in a Store package.
+- Pickers, Share, Notifications, KeepAlive are Sailfish's modules; no D-Bus calls of our own.
+- A list goes to a page as a `FileModel`, never copied into a JavaScript array.
+- A pulley menu has at most four entries.
+
 ## Facts that cost time to find
 
 - Qt's network manager refuses requests when Sailfish has neither Wi-Fi nor mobile data, even if

@@ -27,7 +27,7 @@ ApplicationWindow {
             var properties = dev[1] ? JSON.parse(dev[1]) : {}
             if (properties.stat) // the page wants the entry of this path
                 cloud.stat(app, properties.stat, function(error, entry) {
-                    pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), dev[0] === "ImagePage.qml" ? { entries: [entry] } : { entry: entry }, PageStackAction.Immediate)
+                    pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), { entry: entry }, PageStackAction.Immediate)
                 })
             else
                 pageStack.push(Qt.resolvedUrl("pages/" + dev[0]), properties, PageStackAction.Immediate)
@@ -57,18 +57,15 @@ ApplicationWindow {
         return ""
     }
     function isMedia(entry) { return !entry.isDir && /^(image|video)\//.test(entry.mime) }
-    // entries: the list it came from; the image viewer swipes through it. album: they are photos of
-    // an album (see AlbumPage).
-    function view(entry, entries, album) {
+    // files: the FileModel it came from, if any; the image viewer swipes through its images.
+    // album: they are photos of an album (see AlbumPage).
+    function view(entry, files, album) {
         var page = viewer(entry)
         if (page === "")
             pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
-        else if (page === "ImagePage.qml") {
-            var images = entries.filter(function(e) { return viewer(e) === page })
-            var at = 0
-            for (var i = 0; i < images.length; ++i)
-                if (images[i].path === entry.path) at = i
-            pageStack.push(Qt.resolvedUrl("pages/" + page), { entries: images, current: at, album: !!album })
+        else if (page === "ImagePage.qml" && files) {
+            var images = files.images()
+            pageStack.push(Qt.resolvedUrl("pages/" + page), { images: images, current: images.rowOf(entry.path), album: !!album })
         } else
             pageStack.push(Qt.resolvedUrl("pages/" + page), { entry: entry })
     }
@@ -80,7 +77,7 @@ ApplicationWindow {
                 report(error || qsTrId("cloudy-open-notyours"))
             else if (entry.isDir) pageStack.push(Qt.resolvedUrl("pages/FilesPage.qml"), { path: entry.path, title: entry.name })
             else if (details) pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
-            else view(entry, [entry])
+            else view(entry)
         })
     }
     function openPath(page, path) {
@@ -89,6 +86,13 @@ ApplicationWindow {
             else if (entry.isDir) pageStack.push(Qt.resolvedUrl("pages/FilesPage.qml"), { path: entry.path, title: entry.name })
             else pageStack.push(Qt.resolvedUrl("pages/DetailsPage.qml"), { entry: entry })
         })
+    }
+    // From the cover.
+    function search() {
+        activate()
+        var page = pageStack.currentPage
+        if (page && !page.isLock && !page.isSearch)
+            pageStack.push(Qt.resolvedUrl("pages/SearchPage.qml"), {}, PageStackAction.Immediate)
     }
     function checkNotifications() {
         if (!cloud.ready || !cloud.capabilities.notifications)

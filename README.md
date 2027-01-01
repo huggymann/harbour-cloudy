@@ -154,7 +154,20 @@ scripts/test-server.sh          # the same and transfers against a throwaway Nex
 scripts/sdk-build.sh aarch64    # RPM in RPMS/
 ```
 
-C++ on Qt 5.6 and Silica QML, without other dependencies. How and why it was built this way:
+C++ on Qt 5.6 and Silica QML, without other dependencies. Cloudy uses what Sailfish already has:
+
+- **Passwords** are in Sailfish Secrets, in a collection only Cloudy can read
+- **Login** is Nextcloud's own, in the browser; Cloudy gets an app password you can revoke
+- **New photos** are noticed by watching the camera's folders. Sailfish's media index (Tracker) is
+  closed to Store apps
+- **Choosing and sharing files, notifications, staying awake** during a transfer: Sailfish's own
+  modules, which talk to the system over D-Bus
+- **No background sync**: a plugin for Sailfish's sync (Buteo) can't be in a Store app. For camera uploads
+  while Cloudy is closed there is
+  [sailfish-account-nextcloud](https://github.com/huggymann/sailfish-account-nextcloud); use one of
+  the two, or photos are uploaded twice
+
+The [full list with reasons](docs/decisions/0007-sailfish-services.md). How and why it was built this way:
 [plan](docs/PLAN.md), [decisions](docs/decisions), [testing](docs/testing.md),
 [releases](docs/release.md), [CLAUDE.md](CLAUDE.md).
 

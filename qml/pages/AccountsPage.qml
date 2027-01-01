@@ -64,5 +64,6 @@ Page {
                 }
             }
         }
+        VerticalScrollDecorator {}
     }
 }

@@ -7,7 +7,7 @@ Page {
     id: page
     property var files: transfers.localFiles()
 
-    Connections { target: transfers; onChanged: page.files = transfers.localFiles() }
+    Connections { target: transfers; onLocalFilesChanged: page.files = transfers.localFiles() }
 
     SilicaListView {
         anchors.fill: parent

@@ -203,6 +203,7 @@ void Transfers::load()
     }
     endResetModel();
     emit changed();
+    emit localFilesChanged();
     next();
 }
 
@@ -504,7 +505,7 @@ void Transfers::removeLocal(const QString &remote)
     q.addBindValue(m_client->accountId());
     q.addBindValue(remote);
     run(q);
-    emit changed();
+    emit localFilesChanged();
 }
 
 // --- running
@@ -567,6 +568,8 @@ void Transfers::finish(int id, const QString &state, const QString &error)
         emit uploaded(copy.remote);
     else
         emit downloaded(copy.remote, copy.local);
+    if (!copy.upload && state == QLatin1String("done"))
+        emit localFilesChanged();
     if (copy.upload && state == QLatin1String("done"))
         emit m_client->folderChanged(Dav::parentPath(copy.remote));
     // Not from here: a listener may have changed the queue.

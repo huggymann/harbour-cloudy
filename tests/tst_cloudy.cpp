@@ -108,6 +108,10 @@ private slots:
         const qint64 huge = 500000 * mb;
         QVERIFY(huge / Transfers::chunkSize(huge) < 10000);
     }
+    void settingsStayWhereTheyWere() // or an update would lose the accounts
+    {
+        QCOMPARE(Settings::filePath(), QDir::homePath() + "/.config/org.cloudy/harbour-cloudy/settings.ini");
+    }
     void pin()
     {
         Settings s;

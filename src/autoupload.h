@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Uploads new photos and videos of the camera while Cloudy runs (docs/decisions/0005). Only what
-// is taken after it was switched on, and only to the account it was switched on for.
+// is taken after it was switched on, and only to the account it was switched on for. The system tells
+// when the camera saves something; Sailfish's own index of photos (Tracker) is closed to Store apps.
 #ifndef CLOUDY_AUTOUPLOAD_H
 #define CLOUDY_AUTOUPLOAD_H
 
 #include <QFileInfoList>
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QTimer>
 
@@ -26,6 +28,8 @@ public:
 
     Q_INVOKABLE void scan();
 
+    int settle = 10000; // ms without a change until a file counts as completely written
+
     // Files in `dirs` changed after `since` and before `until` (ms), oldest first.
     static QFileInfoList newFiles(const QStringList &dirs, qint64 since, qint64 until);
 
@@ -34,11 +38,13 @@ signals:
 
 private:
     QString key(const char *name) const;
+    void watch(const QStringList &dirs);
 
     Client *m_client;
     Settings *m_settings;
     Transfers *m_transfers;
-    QTimer m_timer;
+    QFileSystemWatcher m_watcher;
+    QTimer m_later; // the next scan, when one is needed
     bool m_busy = false;
 };
 

@@ -5,6 +5,8 @@ import harbour.cloudy 1.0
 import "../components"
 
 Page {
+    readonly property bool isSearch: true
+
     FileModel { id: results; view: "search" }
     Timer { id: delay; interval: 500; onTriggered: results.refresh() }
 
@@ -26,7 +28,7 @@ Page {
             contentHeight: Theme.itemSizeMedium
             onClicked: model.entry.isDir
                        ? pageStack.push(Qt.resolvedUrl("FilesPage.qml"), { path: model.entry.path, title: model.entry.name })
-                       : app.view(model.entry, [model.entry])
+                       : app.view(model.entry)
             FileItem { anchors.fill: parent; entry: model.entry; showFolder: true; highlighted: parent.highlighted }
         }
         ViewPlaceholder {

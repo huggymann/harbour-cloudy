@@ -92,6 +92,7 @@ public:
 
 signals:
     void changed();
+    void localFilesChanged();
     void progressChanged();
     void downloaded(const QString &remote, const QString &local);
     void uploaded(const QString &remote);

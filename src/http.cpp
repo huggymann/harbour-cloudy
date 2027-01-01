@@ -24,14 +24,6 @@ QString userAgent()
     return QStringLiteral("Cloudy/%1 (Sailfish OS)").arg(QCoreApplication::applicationVersion());
 }
 
-QNetworkRequest request(const QUrl &url)
-{
-    QNetworkRequest r(url);
-    r.setRawHeader("User-Agent", userAgent().toUtf8());
-    r.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
-    return r;
-}
-
 void setTimeout(QNetworkReply *reply, int msec)
 {
     auto *timer = new QTimer(reply);

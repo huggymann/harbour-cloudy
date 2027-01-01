@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # On every push and pull request that changes more than Markdown files: the unit tests
-# (scripts/test.sh) and the RPMs for all three architectures, each through the Jolla Store's
+# and those against a Nextcloud in Docker (scripts/test-server.sh), and the RPMs for all three architectures, each through the Jolla Store's
 # validator and scripts/check-package.sh. Everything runs in the Sailfish platform SDK image,
 # pinned by digest (scripts/sdk-image.sh). The release workflow calls this as its gate.
 name: CI
@@ -30,8 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Unit tests (Qt Test, in the SDK)
-        run: scripts/test.sh
+      - name: Unit tests, and transfers against a real Nextcloud
+        run: scripts/test-server.sh
       - name: German and English are complete
         run: python3 scripts/check-translations.py
       - name: Release version is consistent

@@ -190,11 +190,7 @@ Item {
                             readonly property var entry: photos.count > 0 ? photos.get(index) : null
                             width: (photoCard.innerWidth - (page.columns - 1) * Theme.paddingSmall) / page.columns
                             height: width
-                            onClicked: {
-                                var all = []
-                                for (var i = 0; i < photos.count; ++i) all.push(photos.get(i))
-                                app.view(entry, all)
-                            }
+                            onClicked: app.view(entry, photos)
                             FileIcon { anchors.fill: parent; entry: photo.entry }
                         }
                     }
@@ -296,7 +292,7 @@ Item {
                                     width: parent.width
                                     visible: text !== ""
                                     textFormat: Text.PlainText
-                                    text: modelData.subtitle
+                                    text: String(modelData.subtitle || "").replace(/\s+/g, " ") // on one line
                                     font.pixelSize: Theme.fontSizeExtraSmall
                                     color: Theme.secondaryColor
                                     truncationMode: TruncationMode.Fade

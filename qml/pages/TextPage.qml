@@ -15,7 +15,7 @@ Page {
 
     backNavigation: !changed
 
-    function save(leave) {
+    function save() {
         var text = area.text
         cloud.saveText(page, entry.path, etag, text, function(error, etag) {
             app.report(error)
@@ -23,8 +23,6 @@ Page {
                 return
             page.saved = text
             page.etag = etag
-            if (leave)
-                pageStack.pop()
         })
     }
 
@@ -54,7 +52,7 @@ Page {
             MenuItem {
                 //% "Save"
                 text: qsTrId("cloudy-text-save")
-                onClicked: page.save(false)
+                onClicked: page.save()
             }
         }
         Column {

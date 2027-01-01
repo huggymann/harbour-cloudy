@@ -54,6 +54,9 @@ public:
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QVariantMap get(int row) const;
+    Q_INVOKABLE int rowOf(const QString &path) const; // -1: not in the list
+    // The images of this list as they are now, for the viewer; it belongs to the caller (QML).
+    Q_INVOKABLE QObject *images() const;
     Q_INVOKABLE void toggleSelected(int row);
     Q_INVOKABLE bool isSelected(int row) const;
     Q_INVOKABLE void selectAll();

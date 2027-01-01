@@ -68,6 +68,7 @@ Page {
                 enabled: !page.busy
                 //% "User name"
                 label: qsTrId("cloudy-login-user")
+                placeholderText: label
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                 EnterKey.iconSource: "image://theme/icon-m-enter-next"
                 EnterKey.onClicked: password.forceActiveFocus()
@@ -78,6 +79,7 @@ Page {
                 enabled: !page.busy
                 //% "App password"
                 label: qsTrId("cloudy-login-password")
+                placeholderText: label
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
                 EnterKey.onClicked: page.submit()
             }
@@ -151,5 +153,6 @@ Page {
                 onClicked: page.busy ? accounts.cancelLogin() : page.submit()
             }
         }
+        VerticalScrollDecorator {}
     }
 }

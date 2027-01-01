@@ -13,7 +13,7 @@ in real use should get its test there.
 
 `scripts/test-server.sh` also starts a Nextcloud in Docker and checks transfers against it by
 checksum: small, empty and large files, an interrupted chunked upload, name conflicts that must
-keep the server's file, replacing, and a continued download.
+keep the server's file, replacing, and a continued download. GitHub runs it for every push.
 
 ## On a phone
 
@@ -36,7 +36,8 @@ CLOUDY_PAGE='DetailsPage.qml {"stat":"/Readme.md"}' sailjail -p harbour-cloudy.d
 
 - [ ] Download a text file, edit it in another app, open it again from Cloudy: the edit is there
 - [ ] Log in through the browser, with two-factor login if there is one; log out
-- [ ] New folder, rename, move, copy, delete, restore from the bin; several files at once
+- [ ] Cover: the search action, also with the PIN lock on
+- [ ] New folder, new text file, rename, move, copy, delete, restore from the bin; several files at once
 - [ ] Upload with each picker; choose "Replace" and "Keep both" in Transfers
 - [ ] Download, open in another app, send; the file is under "On this phone" in flight mode
 - [ ] Swipe and zoom pictures; seek in a video; change a text file

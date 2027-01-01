@@ -40,7 +40,6 @@ Item {
         visible: status === Image.Ready
         asynchronous: true
         fillMode: icon.crop ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-        clip: true
         sourceSize.width: icon.crop ? 256 : 1024
         source: icon.entry && !icon.entry.isDir && icon.entry.hasPreview && cloud.ready
                 ? cloud.previewUrl(icon.entry.fileId, icon.entry.etag, icon.crop ? 256 : 1024, icon.crop) : ""

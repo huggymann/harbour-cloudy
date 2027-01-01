@@ -6,7 +6,7 @@ Release:    1
 License:    GPLv3
 URL:        https://github.com/huggymann/harbour-cloudy
 Source0:    %{name}-%{version}.tar.bz2
-Requires:   sailfishsilica-qt5 >= 0.10.9
+Requires:   sailfishsilica-qt5
 Requires:   sailfishsecretsdaemon
 Requires:   sailfishsecretsdaemon-secretsplugins-default
 Requires:   qt5-qtdeclarative-import-multimedia

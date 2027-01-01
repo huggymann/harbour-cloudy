@@ -59,7 +59,7 @@ Page {
             BackgroundItem {
                 width: parent.width
                 height: page.entry.hasPreview ? width * 0.6 : Theme.itemSizeHuge
-                onClicked: page.viewable ? app.view(page.entry, [page.entry]) : page.fetch("open")
+                onClicked: page.viewable ? app.view(page.entry) : page.fetch("open")
                 FileIcon { anchors.fill: parent; entry: page.entry; crop: false }
             }
             Item { width: 1; height: Theme.paddingMedium }
@@ -68,7 +68,7 @@ Page {
                 visible: page.viewable
                 icon: "image://theme/icon-m-play"
                 text: qsTrId("cloudy-open")
-                onClicked: app.view(page.entry, [page.entry])
+                onClicked: app.view(page.entry)
             }
             MenuEntry {
                 visible: !page.entry.isDir

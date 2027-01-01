@@ -19,7 +19,6 @@ Item {
         visible: !picture.sign
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
-        clip: true
         sourceSize { width: width; height: height }
         source: picture.source
     }

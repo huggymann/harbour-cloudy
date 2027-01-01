@@ -12,7 +12,6 @@ Item {
     property string kind: "media" // or "image", "video"
     property string path: "/"
 
-
     readonly property bool selecting: panel.selecting
     readonly property string subtitle: {
         var parts = []
@@ -41,12 +40,7 @@ Item {
         clip: panel.expanded
         files: files
         selecting: panel.selecting
-        onOpened: {
-            var all = []
-            for (var i = 0; i < files.count; ++i)
-                all.push(files.get(i))
-            app.view(all[row], all)
-        }
+        onOpened: app.view(files.get(row), files)
         onHeld: { panel.selecting = true; files.toggleSelected(row) }
         // More of them when the end comes into view.
         onAtYEndChanged: if (atYEnd && files.count >= files.limit && !files.busy) { files.limit += 1000; files.refresh() }

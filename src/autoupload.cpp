@@ -20,9 +20,9 @@ AutoUpload::AutoUpload(Client *client, Settings *settings, Transfers *transfers,
     , m_settings(settings)
     , m_transfers(transfers)
 {
-    m_timer.setInterval(2 * 60 * 1000);
-    connect(&m_timer, &QTimer::timeout, this, &AutoUpload::scan);
-    m_timer.start();
+    m_later.setSingleShot(true);
+    connect(&m_later, &QTimer::timeout, this, &AutoUpload::scan);
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this]() { m_later.start(settle + 1000); });
     connect(client, &Client::accountChanged, this, [this]() {
         m_busy = false;
         emit enabledChanged();
@@ -50,6 +50,15 @@ void AutoUpload::setEnabled(bool on)
     if (on)
         m_settings->store().setValue(key("since"), QDateTime::currentMSecsSinceEpoch());
     emit enabledChanged();
+    scan();
+}
+
+void AutoUpload::watch(const QStringList &dirs)
+{
+    for (const QString &dir : dirs) {
+        if (!m_watcher.directories().contains(dir) && QFileInfo(dir).isDir())
+            m_watcher.addPath(dir);
+    }
 }
 
 QFileInfoList AutoUpload::newFiles(const QStringList &dirs, qint64 since, qint64 until)
@@ -74,17 +83,23 @@ void AutoUpload::scan()
     const QStringList dirs{
         QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + QStringLiteral("/Camera"),
         QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + QStringLiteral("/Camera")};
-    // The last seconds are left for the next time: a video may still be written.
-    const QFileInfoList files = newFiles(dirs, m_settings->store().value(key("since")).toLongLong(),
-                                         QDateTime::currentMSecsSinceEpoch() - 10000);
+    watch(dirs);
+    const qint64 since = m_settings->store().value(key("since")).toLongLong();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const QFileInfoList files = newFiles(dirs, since, now - settle);
+    // A video that is still being written is left for the next time.
+    if (newFiles(dirs, since, now + 1).size() > files.size())
+        m_later.start(settle + 1000);
     if (files.isEmpty())
         return;
     m_busy = true;
     m_client->send("MKCOL", m_client->request(m_client->davUrl(m_client->filesRoot() + folder())), QByteArray(), this,
                    [this, files](QNetworkReply *reply) {
         m_busy = false;
-        if (!Client::ok(reply) && Client::status(reply) != 405) // 405: it is there
-            return; // tried again at the next scan
+        if (!Client::ok(reply) && Client::status(reply) != 405) { // 405: it is there
+            m_later.start(2 * 60 * 1000);
+            return;
+        }
         for (const QFileInfo &f : files)
             m_transfers->upload(QUrl::fromLocalFile(f.filePath()), folder());
         m_settings->store().setValue(key("since"), files.last().lastModified().toMSecsSinceEpoch());

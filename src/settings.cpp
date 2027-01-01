@@ -2,12 +2,14 @@
 #include "settings.h"
 
 #include <QCryptographicHash>
-#include <QDir>
+#include <QStandardPaths>
 #include <QUuid>
 
 QString Settings::filePath()
 {
-    return QDir::homePath() + QStringLiteral("/.config/org.cloudy/harbour-cloudy/settings.ini");
+    // Not AppConfigLocation: main() needs the language before the application has its names.
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+        + QStringLiteral("/org.cloudy/harbour-cloudy/settings.ini");
 }
 
 Settings::Settings(QObject *parent)

@@ -102,5 +102,6 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
             }
         }
+        VerticalScrollDecorator {}
     }
 }

@@ -11,6 +11,9 @@ Dialog {
         PasswordField {
             id: field
             focus: true
+            //% "Password"
+            label: qsTrId("cloudy-password")
+            placeholderText: label
             EnterKey.enabled: canAccept
             EnterKey.iconSource: "image://theme/icon-m-enter-accept"
             EnterKey.onClicked: accept()

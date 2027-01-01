@@ -14,7 +14,11 @@ versions follow [Semantic Versioning](https://semver.org).
 - Logging out revokes the app password of every account, not only the current one, and deletes the
   cached lists and previews
 - Replacing a large file checks again, after the upload, that nobody changed it meanwhile
-- Faster: many files at once are queued in one step, long lists are read more quickly, and many
+- Automatic upload notices a new photo after some seconds instead of up to two minutes
+- The cover has a search action
+- "New" in the menu of a folder makes a folder or a text file
+- Removing a file from the phone can be undone for a few seconds
+- Faster: opening a photo out of a long list; many files at once are queued in one step, long lists are read more quickly, and many
   changes lead to one refresh
 
 ## [0.3.2] - 2026-12-24

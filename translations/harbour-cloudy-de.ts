@@ -1,7 +1,8 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="de">
 <context>
-    <name />
+    <name></name>
     <message id="cloudy-accounts-title">
         <source>Accounts</source>
         <translation>Konten</translation>
@@ -39,20 +40,12 @@
         <translation>Eigentümer</translation>
     </message>
     <message id="cloudy-files-encrypted">
-        <source>This folder is end-to-end encrypted. Cloudy can't open it</source>
+        <source>This folder is end-to-end encrypted. Cloudy can&apos;t open it</source>
         <translation>Dieser Ordner ist Ende-zu-Ende-verschlüsselt. Cloudy kann ihn nicht öffnen</translation>
     </message>
     <message id="cloudy-files-title">
         <source>Files</source>
         <translation>Dateien</translation>
-    </message>
-    <message id="cloudy-files-newfile">
-        <source>New text file</source>
-        <translation>Neue Textdatei</translation>
-    </message>
-    <message id="cloudy-files-newfolder">
-        <source>New folder</source>
-        <translation>Neuer Ordner</translation>
     </message>
     <message id="cloudy-files-select">
         <source>Select</source>
@@ -258,7 +251,7 @@
         <translation>Das ist keine Serveradresse</translation>
     </message>
     <message id="cloudy-login-noflow">
-        <source>This server can't log in through the browser. Use an app password instead</source>
+        <source>This server can&apos;t log in through the browser. Use an app password instead</source>
         <translation>Dieser Server erlaubt keine Anmeldung über den Browser. Verwende ein App-Passwort</translation>
     </message>
     <message id="cloudy-login-wrong">
@@ -302,15 +295,15 @@
         <translation>Der Server antwortet mit Fehler %1</translation>
     </message>
     <message id="cloudy-err-certificate">
-        <source>The server's certificate is not trusted</source>
+        <source>The server&apos;s certificate is not trusted</source>
         <translation>Dem Zertifikat des Servers wird nicht vertraut</translation>
     </message>
     <message id="cloudy-err-network">
-        <source>The server can't be reached</source>
+        <source>The server can&apos;t be reached</source>
         <translation>Der Server ist nicht erreichbar</translation>
     </message>
     <message id="cloudy-err-answer">
-        <source>The server's answer could not be read</source>
+        <source>The server&apos;s answer could not be read</source>
         <translation>Die Antwort des Servers konnte nicht gelesen werden</translation>
     </message>
     <message id="cloudy-cover-left" numerus="yes">
@@ -425,7 +418,7 @@
         <translation>Beliebige Dateien</translation>
     </message>
     <message id="cloudy-image-error">
-        <source>This image can't be shown</source>
+        <source>This image can&apos;t be shown</source>
         <translation>Dieses Bild kann nicht angezeigt werden</translation>
     </message>
     <message id="cloudy-menu-local">
@@ -441,7 +434,7 @@
         <translation>Hier erscheinen Dateien, die du herunterlädst</translation>
     </message>
     <message id="cloudy-media-error">
-        <source>This file can't be played</source>
+        <source>This file can&apos;t be played</source>
         <translation>Diese Datei kann nicht abgespielt werden</translation>
     </message>
     <message id="cloudy-menu-shared">
@@ -601,11 +594,11 @@
         <translation>Keine früheren Versionen</translation>
     </message>
     <message id="cloudy-transfer-name">
-        <source>This file name can't be used on the phone</source>
+        <source>This file name can&apos;t be used on the phone</source>
         <translation>Dieser Dateiname ist auf dem Telefon nicht möglich</translation>
     </message>
     <message id="cloudy-transfer-write">
-        <source>The file can't be saved on the phone</source>
+        <source>The file can&apos;t be saved on the phone</source>
         <translation>Die Datei kann auf dem Telefon nicht gespeichert werden</translation>
     </message>
     <message id="cloudy-transfer-changed">
@@ -776,8 +769,20 @@
         <translation>Mehr</translation>
     </message>
     <message id="cloudy-login-emptypage">
-        <source>Does the page stay empty? Sailfish's browser can't show the login of some newer Nextcloud versions. Use an app password, or open the link in another browser, for example on a computer, and leave Cloudy open.</source>
+        <source>Does the page stay empty? Sailfish&apos;s browser can&apos;t show the login of some newer Nextcloud versions. Use an app password, or open the link in another browser, for example on a computer, and leave Cloudy open.</source>
         <translation>Bleibt die Seite leer? Der Browser von Sailfish kann die Anmeldung mancher neuerer Nextcloud-Versionen nicht anzeigen. Verwende ein App-Passwort oder öffne den Link in einem anderen Browser, zum Beispiel am Computer, und lass Cloudy dabei offen.</translation>
+    </message>
+    <message id="cloudy-files-new">
+        <source>New</source>
+        <translation>Neu</translation>
+    </message>
+    <message id="cloudy-files-textfile">
+        <source>Text file</source>
+        <translation>Textdatei</translation>
+    </message>
+    <message id="cloudy-password">
+        <source>Password</source>
+        <translation>Passwort</translation>
     </message>
 </context>
 </TS>

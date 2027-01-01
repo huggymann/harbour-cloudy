@@ -9,6 +9,7 @@
 #include <QSqlQuery>
 
 #include "accounts.h"
+#include "autoupload.h"
 #include "client.h"
 #include "fake_secretstore.h"
 #include "fake_server.h"
@@ -272,6 +273,68 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(server.count("SEARCH"), 1, 5000);
         QTest::qWait(200);
         QCOMPARE(server.count("SEARCH"), 1);
+    }
+    void viewerGetsTheImages()
+    {
+        const auto photo = [](const QByteArray &path, const QByteArray &mime) {
+            QByteArray e = FakeServer::entry(path, "\"1\"", 5);
+            return e.replace("<d:resourcetype/>", "<d:resourcetype/><d:getcontenttype>" + mime + "</d:getcontenttype>"
+                             "<nc:has-preview xmlns:nc=\"http://nextcloud.org/ns\">true</nc:has-preview>");
+        };
+        server.answer = [photo](const FakeRequest &) {
+            return FakeServer::listing(photo("/a.jpg", "image/jpeg") + photo("/b.mp4", "video/mp4")
+                                       + FakeServer::entry("/c.txt", "\"1\"", 5) + photo("/d.png", "image/png"));
+        };
+        FileModel files;
+        files.refresh();
+        QTRY_COMPARE(files.count(), 4);
+        QScopedPointer<QObject> owner(files.images());
+        auto *images = qobject_cast<FileModel *>(owner.data());
+        QCOMPARE(images->count(), 2);
+        QCOMPARE(images->rowOf("/d.png"), 1);
+        QCOMPARE(images->rowOf("/b.mp4"), -1);
+        QCOMPARE(images->get(1).value("path").toString(), QString("/d.png"));
+        // It stays as it is, whatever happens to the list it came from.
+        settings->setSortDescending(true);
+        emit client->folderChanged("/");
+        QTest::qWait(300);
+        QCOMPARE(images->count(), 2);
+        QCOMPARE(images->rowOf("/d.png"), 1);
+        settings->setSortDescending(false);
+        QTRY_VERIFY(!files.busy());
+    }
+    void localFilesAreReported()
+    {
+        serve("hello");
+        QSignalSpy spy(transfers, &Transfers::localFilesChanged);
+        transfers->download(file("/one.txt", "\"1\"", 5));
+        QTRY_COMPARE(last(), QString("done"));
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(transfers->localFiles().size(), 1);
+        transfers->removeLocal("/one.txt");
+        QCOMPARE(spy.count(), 2);
+        QCOMPARE(transfers->localFiles().size(), 0);
+    }
+    void newPhotoIsNoticed()
+    {
+        server.answer = [](const FakeRequest &r) {
+            return FakeServer::reply(r.verb == "PROPFIND" ? "404 Not Found" : "201 Created");
+        };
+        const QString camera = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/Camera";
+        write(camera + "/old.jpg", "old");
+        QTest::qWait(1100); // some file systems count whole seconds
+        AutoUpload upload(client, settings, transfers);
+        upload.settle = 300;
+        upload.setEnabled(true);
+        QTest::qWait(1100);
+        QCOMPARE(transfers->count(), 0); // taken before it was switched on
+        write(camera + "/new.jpg", "new");
+        QTRY_COMPARE_WITH_TIMEOUT(transfers->count(), 1, 5000); // without waiting for a timer of minutes
+        QTRY_COMPARE(last(), QString("done"));
+        QTest::qWait(1500);
+        QCOMPARE(transfers->count(), 1); // once
+        upload.setEnabled(false);
+        QDir(camera).removeRecursively();
     }
     void logoutCleansUp()
     {

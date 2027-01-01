@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Images of a list, full screen: swipe between them, pinch or double tap to zoom. Shows the
+// One image, or the images of a list, full screen: swipe between them, pinch or double tap to zoom. Shows the
 // server's preview in screen size, so that large photos and HEIC open fast.
 import QtQuick 2.6
 import Sailfish.Silica 1.0
@@ -7,10 +7,10 @@ import Sailfish.Silica 1.0
 Page {
     id: page
 
-    property var entries: []
+    property var images // a FileModel (see FileModel::images)
     property int current
     property bool album // the entries are places in an album, not files
-    readonly property var entry: entries[view.currentIndex] || {}
+    property var entry: images ? images.get(view.currentIndex) : {} // without `images`: the one to show
     property bool bars
 
     allowedOrientations: Orientation.All
@@ -26,11 +26,12 @@ Page {
         highlightRangeMode: ListView.StrictlyEnforceRange
         highlightMoveDuration: 0
         cacheBuffer: width
-        model: page.entries.length
+        model: page.images ? page.images.count : 1
         Component.onCompleted: { currentIndex = page.current; positionViewAtIndex(page.current, ListView.Center) }
 
         delegate: Flickable {
             id: frame
+            readonly property var entry: page.images ? page.images.get(index) : page.entry
             readonly property bool scale1: picture.zoom <= 1.01
             width: view.width
             height: view.height
@@ -71,7 +72,7 @@ Page {
                     width: implicitWidth * fit * zoom
                     height: implicitHeight * fit * zoom
                     asynchronous: true
-                    source: cloud.ready ? cloud.previewUrl(page.entries[index].fileId, page.entries[index].etag, 2048, false) : ""
+                    source: cloud.ready ? cloud.previewUrl(frame.entry.fileId, frame.entry.etag, 2048, false) : ""
                 }
             }
             BusyIndicator {

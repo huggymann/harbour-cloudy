@@ -32,10 +32,7 @@ Page {
                 app.openId(page, entry.fileId)
                 return
             }
-            var all = []
-            for (var i = 0; i < files.count; ++i)
-                all.push(files.get(i))
-            app.view(entry, all, true)
+            app.view(entry, files, true)
         }
         onHeld: if (page.own) { panel.open = true; files.toggleSelected(row) }
 

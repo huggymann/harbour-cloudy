@@ -25,10 +25,7 @@ Item {
             else
                 pageStack.push(Qt.resolvedUrl("../pages/FilesPage.qml"), { path: entry.path, title: entry.name })
         } else {
-            var all = []
-            for (var i = 0; i < files.count; ++i)
-                all.push(files.get(i))
-            app.view(entry, all)
+            app.view(entry, files)
         }
     }
     function pick(picker) {
@@ -78,19 +75,17 @@ Item {
             busy: files.busy
             MenuItem {
                 visible: files.canCreate
-                //% "New text file"
-                text: qsTrId("cloudy-files-newfile")
-                onClicked: page.askName(text, ".txt", function(name) {
-                    cloud.createFile(page, page.target(name), "", app.report)
-                })
-            }
-            MenuItem {
-                visible: files.canCreate
-                //% "New folder"
-                text: qsTrId("cloudy-files-newfolder")
-                onClicked: page.askName(text, "", function(name) {
-                    cloud.createFolder(page, page.target(name), app.report)
-                })
+                //% "New"
+                text: qsTrId("cloudy-files-new")
+                onClicked: {
+                    var dialog = pageStack.push(Qt.resolvedUrl("../pages/NameDialog.qml"), { title: text, choice: true })
+                    dialog.accepted.connect(function() {
+                        if (dialog.textFile)
+                            cloud.createFile(page, page.target(dialog.name), "", app.report)
+                        else
+                            cloud.createFolder(page, page.target(dialog.name), app.report)
+                    })
+                }
             }
             MenuItem {
                 visible: files.canCreate

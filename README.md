@@ -12,9 +12,12 @@ server: no ads and no tracking.
 
 <table>
 <tr>
-<td><a href="https://github.com/huggymann/harbour-cloudy/releases/latest"><img src="docs/assets/qr-download.svg" width="180" alt="QR code: opens the latest release of Cloudy"></a></td>
-<td><b>Get Cloudy</b><br>Scan the code with your phone, or open the
-<a href="https://github.com/huggymann/harbour-cloudy/releases/latest">latest release</a>.<br>
+<td><a href="https://github.com/huggymann/harbour-cloudy/releases/latest"><img src="docs/assets/qr-download.svg" width="180" alt="QR code to add Cloudy to Harpoon"></a></td>
+<td><b>Get Cloudy</b><br>Scan the code with <a href="https://github.com/JuhaniLehtimaeki/Harpoon">Harpoon</a>, which installs
+Cloudy and keeps it up to date. More apps for it are in the
+<a href="https://harpoon-store.manisak.com/">Harpoon Store</a>.<br>
+Without Harpoon, open the
+<a href="https://github.com/huggymann/harbour-cloudy/releases/latest">latest release</a>.
 Take the <code>aarch64</code> file for the Xperia 10 II and newer, <code>armv7hl</code> for older phones.<br>
 <a href="#install">How to install it</a></td>
 </tr>

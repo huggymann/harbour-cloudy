@@ -69,8 +69,23 @@ Xperia 10 II and newer, `armv7hl` for older phones) and install it:
 `devel-su pkcon install-local harbour-cloudy-<version>-1.aarch64.rpm`. The Jolla Store and
 SailfishOS:Chum are planned; Cloudy is built to the rules of both.
 
-Then enter your server's address. Your browser opens its login page; confirm there and go back to
-Cloudy.
+## Log in
+
+There are two ways. With both, Cloudy never sees your own password, and two-factor login works.
+
+**In the browser** (the default): enter your server's address and tap "Log in". Your browser opens
+the login page of your Nextcloud; log in there, grant access and go back to Cloudy.
+
+**With an app password**, for example when the login page in the browser stays empty:
+
+1. On your Nextcloud, best on a computer: Settings → Security → Devices & sessions. Enter a name
+   such as "Cloudy" and create a new app password.
+2. In Cloudy, pull down on the login page and choose "Use an app password".
+3. Enter the server's address, your user name and the app password.
+
+Either way the app password is kept in Sailfish Secrets. Logging out of Cloudy revokes it; you can
+also revoke it on the server, in the same list. For another account: under "More", tap your name
+at the top, pull down and choose "Add account".
 
 ## Features
 
@@ -121,9 +136,8 @@ Secrets. Logging out revokes it; you can also do that on the server under Settin
 <summary><b>The login page in the browser stays empty.</b></summary>
 
 Sailfish's browser is too old for the login page of some newer Nextcloud versions (seen with 34).
-Log in to your Nextcloud on a computer, create an app password under Settings → Security → Devices
-& sessions, and choose "Use an app password" in Cloudy. Or copy the link that Cloudy offers and
-open it in another browser while Cloudy stays open.
+[Use an app password](#log-in) instead, or copy the link that Cloudy offers and open it in another
+browser while Cloudy stays open.
 
 </details>
 

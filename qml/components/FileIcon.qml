@@ -26,6 +26,7 @@ Item {
     }
 
     HighlightImage {
+        id: type
         anchors.centerIn: parent
         visible: !thumbnail.visible
         source: !icon.entry ? "" : "image://theme/" + (icon.entry.isDir ? "icon-m-file-folder" : icon.typeIcon())
@@ -45,7 +46,9 @@ Item {
                 ? cloud.previewUrl(icon.entry.fileId, icon.entry.etag, icon.crop ? 256 : 1024, icon.crop) : ""
     }
     Row {
-        anchors { right: parent.right; bottom: parent.bottom }
+        // On the picture or the icon, which may be smaller than the room they have.
+        x: (icon.width + Math.min(icon.width, thumbnail.visible ? thumbnail.paintedWidth : type.width)) / 2 - width
+        y: (icon.height + Math.min(icon.height, thumbnail.visible ? thumbnail.paintedHeight : type.height)) / 2 - height
         Repeater {
             model: {
                 var badges = []

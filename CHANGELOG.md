@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org).
 - **Search filters**: by type, age and folder, also without a name
 - **The cover** shows how many files are waiting, and whether for Wi-Fi or for the server
 - Fixed: Sailfish's Documents app did not find files opened from Cloudy
+- Fixed: the badges for shared and favourite sat beside the icon on a file's page and in the grid
 
 ## [1.2.0] - 2027-01-02
 

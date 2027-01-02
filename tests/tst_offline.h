@@ -90,6 +90,7 @@ private slots:
         server.answer = [](const FakeRequest &) { return FakeServer::reply("404 Not Found"); };
         server.seen.clear();
         transfers->pause = 2000;
+        settings->store().remove("transfers/downloads");
         client->setAccount("offline" + QString::number(++n), server.address(), "u", "u", "secret");
         QTRY_COMPARE(server.seen.size(), 3); // what the client asks about the server
         server.seen.clear();
@@ -168,6 +169,63 @@ private slots:
         transfers->download(file("/s.txt", "\"2\"", 9));
         QTRY_COMPARE(last(), QString("done"));
         QCOMPARE(content(local), QByteArray("version X"));
+    }
+    void downloadsGoWhereTheUserWants()
+    {
+        QTemporaryDir place;
+        const QString chosen = place.path() + "/card/Files", usual = transfers->downloadFolder();
+        QDir().mkpath(chosen);
+        serve("version 1");
+        const QVariantMap one = file("/a/w.txt", "\"1\"", 9), other = file("/o.txt", "\"1\"", 9);
+        transfers->download(one);
+        transfers->download(other);
+        QTRY_COMPARE(last(), QString("done"));
+        const QString before = transfers->localFile(one), edited = transfers->localFile(other);
+        QVERIFY(before.startsWith(usual + "/Cloudy/u@127.0.0.1/"));
+        write(edited, "my own words");
+
+        // Not these, and then nothing changes.
+        for (const QString &no : {QDir::homePath(), QFileInfo(QDir::homePath()).path(), QString("/"), QString("/tmp"),
+                                  QString(), chosen + "/none", before})
+            QVERIFY2(!transfers->setDownloadFolder(no).isEmpty(), qPrintable(no));
+        QCOMPARE(transfers->downloadFolder(), usual);
+
+        QSignalSpy changed(transfers, &Transfers::downloadFolderChanged);
+        QCOMPARE(transfers->setDownloadFolder(chosen + "/"), QString());
+        QCOMPARE(transfers->downloadFolder(), chosen);
+        QCOMPARE(changed.size(), 1);
+        QCOMPARE(content(before), QByteArray("version 1")); // stays, and is still known
+        QCOMPARE(transfers->localFile(one), before);
+
+        // A newer version goes to the new place; the old one only goes if nobody edited it.
+        serve("version 2");
+        const QVariantMap two = file("/a/w.txt", "\"2\"", 9), otherTwo = file("/o.txt", "\"2\"", 9);
+        transfers->download(two);
+        transfers->download(otherTwo);
+        QTRY_COMPARE(last(), QString("done"));
+        QCOMPARE(transfers->localFile(two), chosen + "/Cloudy/u@127.0.0.1/a/w.txt");
+        QCOMPARE(content(transfers->localFile(two)), QByteArray("version 2"));
+        QVERIFY(!QFileInfo::exists(before));
+        QCOMPARE(content(edited), QByteArray("my own words"));
+        QCOMPARE(content(transfers->localFile(otherTwo)), QByteArray("version 2"));
+        QVERIFY(transfers->localFile(otherTwo).startsWith(chosen));
+
+        // Without the memory card nothing is created in its place.
+        QVERIFY(QDir().rename(place.path() + "/card", place.path() + "/away"));
+        const QVariantMap three = file("/n.txt", "\"1\"", 9);
+        transfers->download(three);
+        QTRY_COMPARE(last(), QString("failed"));
+        QCOMPARE(transfers->data(transfers->index(transfers->count() - 1), Transfers::ErrorRole).toString(),
+                 QString("cloudy-transfer-folder"));
+        QVERIFY(!QFileInfo::exists(place.path() + "/card"));
+
+        // Trying again uses the folder chosen since.
+        QCOMPARE(transfers->setDownloadFolder(usual), QString());
+        QVERIFY(!settings->store().contains("transfers/downloads"));
+        transfers->retry(transfers->count() - 1);
+        QTRY_COMPARE(last(), QString("done"));
+        QCOMPARE(transfers->localFile(three), usual + "/Cloudy/u@127.0.0.1/n.txt");
+        QCOMPARE(QFileInfo(transfers->localFile(three)).lastModified().toMSecsSinceEpoch() % 2000, 0LL); // FAT
     }
     void foreignFileStays()
     {

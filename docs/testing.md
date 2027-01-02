@@ -78,5 +78,6 @@ start: switch to another test account before.
 - [ ] Music: next song by itself, buttons on the lock screen and the cover; starting a video pauses it
 - [ ] Search with each filter, with and without a name; more than 100 hits load at the end of the list
 - [ ] Cover while files wait for the server, and for Wi-Fi with "Transfer on Wi-Fi only"
+- [ ] Downloads into another folder, and onto a memory card; take the card out and download again
 - [ ] Error log: switch the server off, open a folder; the log has an entry without names; send it
 - [ ] PIN lock, both languages, light and dark ambience, landscape

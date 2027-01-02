@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org).
   of files, servers and people, and nothing is sent unless you do it
 - **Search filters**: by type, age and folder, also without a name
 - **The cover** shows how many files are waiting, and whether for Wi-Fi or for the server
+- **Folder for downloads**: choose one in the settings, on a memory card too. Without the card Cloudy says so
+  and saves nothing elsewhere. Files from before stay; a newer version of one goes to the new folder
 - Fixed: Sailfish's Documents app did not find files opened from Cloudy
 - Fixed: the badges for shared and favourite sat beside the icon on a file's page and in the grid
 

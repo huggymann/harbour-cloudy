@@ -14,6 +14,7 @@ from scratch with Silica. Plan and feature map: `docs/PLAN.md`; decisions: `docs
 - Never replace or delete a user's file without being told to: uploads check the name first and
   send `If-None-Match`/`If-Match`; MOVE and COPY send `Overwrite: F`.
   On the phone: only a file that is unchanged since Cloudy saved it is replaced (`Transfers::freePath`).
+  The folder for downloads is the user's choice: never inside a synchronised one, never created if it is missing.
 - Credentials go only to the account's own server. Redirects are not followed with them.
 - No phone address, password or token in the repository or a package.
 - On a phone, stop the running copy before starting another.
@@ -49,6 +50,7 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - WebDAV reports maintenance (503) only in the body: `ServerMaintenanceMode`; OCS has a header.
 - Qt's text editor turns CRLF into LF and non-breaking spaces into spaces.
 - `~QNetworkAccessManager` deletes every reply below it: one reply must not own another.
+- A cover that does not load only leaves an empty place on the home screen; the reason is in the journal (`CoverLoader.js`).
 - Silica's `Label` interprets markup: text from the server needs `textFormat: Text.PlainText`.
 - A `ContextMenu` in a `Component` is destroyed when it closes: a function for `remorseAction` written in it
   never runs. It belongs to the row.

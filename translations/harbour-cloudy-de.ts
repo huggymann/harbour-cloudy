@@ -425,10 +425,6 @@
         <source>On this phone</source>
         <translation>Auf diesem Telefon</translation>
     </message>
-    <message id="cloudy-local-where">
-        <source>Downloads/Cloudy</source>
-        <translation>Downloads/Cloudy</translation>
-    </message>
     <message id="cloudy-local-none">
         <source>Files you download appear here</source>
         <translation>Hier erscheinen Dateien, die du herunterlädst</translation>
@@ -1296,6 +1292,19 @@
     <message id="cloudy-cover-server">
         <source>for the server</source>
         <translation>auf den Server</translation>
+    </message>
+    <message id="cloudy-settings-downloads">
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message id="cloudy-settings-downloads-hint">
+        <source>In the folder Cloudy there. Files already on the phone stay where they are</source>
+        <translation>Dort im Ordner Cloudy. Dateien, die schon auf dem Telefon sind, bleiben, wo sie sind</translation>
+    </message>
+    <message id="cloudy-transfer-folder">
+        <source>Folder for downloads is missing. Choose another in the settings</source>
+        <oldsource>The folder for downloads is not on the phone now. You can choose another in the settings</oldsource>
+        <translation>Ordner für Downloads fehlt. In den Einstellungen kannst du einen anderen wählen</translation>
     </message>
 </context>
 </TS>

@@ -61,12 +61,20 @@ QByteArray mtime(const QString &path)
     return QByteArray::number(QFileInfo(path).lastModified().toMSecsSinceEpoch() / 1000);
 }
 
+const QString DownloadFolder = QStringLiteral("transfers/downloads"); // in the settings
+
+QString standardFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+}
+
+// In even seconds: a memory card with FAT knows no others, and the file would look edited later.
 void setTime(const QString &path, const QDateTime &modified)
 {
     if (!modified.isValid())
         return;
     struct utimbuf times;
-    times.actime = times.modtime = time_t(modified.toMSecsSinceEpoch() / 1000);
+    times.actime = times.modtime = time_t(modified.toMSecsSinceEpoch() / 2000 * 2);
     utime(QFile::encodeName(path).constData(), &times);
 }
 
@@ -486,6 +494,11 @@ void Transfers::retry(int row)
     if (row < 0 || row >= m_items.size() || m_items.at(row).state != QLatin1String("failed"))
         return;
     Transfer &t = m_items[row];
+    const QString local = t.upload || t.sync ? t.local : localPath(base(), t.remote);
+    if (local != t.local) { // the user chose another folder since
+        QFile::remove(partPath(t.local, t.etag));
+        t.local = local;
+    }
     t.state = QStringLiteral("waiting");
     t.error.clear();
     save(t);
@@ -535,11 +548,59 @@ void Transfers::removeAccount(const QString &account)
 
 // --- the copies on the phone
 
-QString Transfers::base() const
+QString Transfers::account() const
 {
     QString account = m_client->user() + QLatin1Char('@') + QUrl(m_client->server()).host();
-    account.replace(QLatin1Char('/'), QLatin1Char('_'));
-    return QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + QStringLiteral("/Cloudy/") + account;
+    return account.replace(QLatin1Char('/'), QLatin1Char('_'));
+}
+
+QString Transfers::base() const
+{
+    return downloadFolder() + QStringLiteral("/Cloudy/") + account();
+}
+
+QString Transfers::downloadFolder() const
+{
+    const QString chosen = m_settings->store().value(DownloadFolder).toString();
+    return chosen.isEmpty() ? standardFolder() : chosen;
+}
+
+QString Transfers::setDownloadFolder(const QString &folder)
+{
+    const QString here = QDir::cleanPath(folder);
+    if (here == downloadFolder())
+        return QString();
+    if ((QDir::homePath() + QLatin1Char('/')).startsWith(here + QLatin1Char('/')) || here.count(QLatin1Char('/')) < 3)
+        return qtTrId("cloudy-sync-toohigh");
+    if (syncsDownloadsOf && syncsDownloadsOf(here))
+        return qtTrId("cloudy-sync-taken");
+    const bool usual = here == standardFolder(); // created when it is needed
+    if (!usual && (!QFileInfo(here).isDir() || !QFileInfo(here).isWritable()))
+        return qtTrId("cloudy-sync-readonly");
+    if (usual)
+        m_settings->store().remove(DownloadFolder);
+    else
+        m_settings->store().setValue(DownloadFolder, here);
+    emit downloadFolderChanged();
+    return QString();
+}
+
+bool Transfers::downloadsMeet(const QString &folder, const QString &local)
+{
+    const QString ours = folder + QStringLiteral("/Cloudy/");
+    // Beside the accounts' folders there is room for others: Documents/Cloudy/<name> is what
+    // synchronised folders are offered.
+    return ours.startsWith(local + QLatin1Char('/'))
+        || (local.startsWith(ours) && local.mid(ours.size()).section(QLatin1Char('/'), 0, 0).contains(QLatin1Char('@')));
+}
+
+bool Transfers::folderMissing(const Transfer &t) const
+{
+    const QString rest = QStringLiteral("/Cloudy/") + account() + t.remote;
+    if (t.sync || !t.local.endsWith(rest))
+        return false;
+    const QString folder = t.local.left(t.local.size() - rest.size());
+    return folder != standardFolder() && !QFileInfo(folder).isDir();
 }
 
 QString Transfers::localPath(const QString &base, const QString &remote)
@@ -571,14 +632,20 @@ bool Transfers::unchanged(const QString &local) const
         && mtime(local).toLongLong() == q.value(1).toLongLong();
 }
 
-QString Transfers::freePath(const Transfer &t) const
+QString Transfers::olderCopy(const Transfer &t) const
 {
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("SELECT local FROM files WHERE account = ? AND remote = ?"));
     q.addBindValue(m_client->accountId());
     q.addBindValue(t.remote);
-    if (run(q) && q.next() && unchanged(q.value(0).toString()))
-        return q.value(0).toString(); // the older version
+    return run(q) && q.next() && unchanged(q.value(0).toString()) ? q.value(0).toString() : QString();
+}
+
+QString Transfers::freePath(const Transfer &t) const
+{
+    const QString older = olderCopy(t);
+    if (!older.isEmpty() && QFileInfo(older).path() == QFileInfo(t.local).path())
+        return older;
     QString path = t.local;
     for (int n = 2; QFileInfo::exists(path) || QFileInfo(path).isSymLink(); ++n)
         path = numbered(t.local, n);
@@ -778,6 +845,11 @@ QNetworkReply *Transfers::watch(int id, QNetworkReply *reply, std::function<void
 void Transfers::startDownload(Transfer *t)
 {
     const int id = t->id;
+    if (folderMissing(*t)) { // not created: it would be where the memory card is missing
+        //% "Folder for downloads is missing. Choose another in the settings"
+        finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-folder"));
+        return;
+    }
     QDir().mkpath(QFileInfo(t->local).path());
     auto *file = new QFile(partPath(t->local, t->etag));
     const qint64 have = file->size() < t->size ? file->size() : 0;
@@ -851,6 +923,7 @@ void Transfers::startDownload(Transfer *t)
             return;
         }
         const QString wanted = t->local;
+        const QString older = olderCopy(*t);
         const QString target = freePath(*t);
         if (QFileInfo::exists(target))
             QFile::remove(target); // the older version, unchanged
@@ -858,6 +931,8 @@ void Transfers::startDownload(Transfer *t)
             finish(id, QStringLiteral("failed"), qtTrId("cloudy-transfer-write"));
             return;
         }
+        if (!older.isEmpty() && older != target)
+            QFile::remove(older); // it was in the folder for downloads of that time
         t->local = target;
         setTime(t->local, reply->header(QNetworkRequest::LastModifiedHeader).toDateTime());
         beginWrite();

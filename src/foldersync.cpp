@@ -146,6 +146,16 @@ FolderSync::FolderSync(Client *client, Transfers *transfers, QObject *parent)
     m_regular.start();
 
     m_transfers->syncedFile = [this](const QString &remote, const QString &etag) { return fileHere(remote, etag); };
+    m_transfers->syncsDownloadsOf = [this](const QString &folder) {
+        QSqlQuery q(m_db);
+        q.prepare(QStringLiteral("SELECT local FROM sync_folders")); // of all accounts
+        run(q);
+        while (q.next()) {
+            if (Transfers::downloadsMeet(folder, q.value(0).toString()))
+                return true;
+        }
+        return false;
+    };
     connect(m_transfers, &Transfers::synced, this, [this](int id, const QString &remote, const QString &etag, qint64 size, qint64 mtime) {
         if (const Folder *f = find(id)) {
             store(id, remote.mid(f->remote.size() + (f->remote == QLatin1String("/") ? 0 : 1)), SyncFile{etag, size, mtime});
@@ -255,7 +265,8 @@ QString FolderSync::add(const QString &remote, const QString &local, bool both)
         return tooHigh;
     //% "This folder, or one inside or above it, is already synchronised or used by Cloudy"
     const QString taken = qtTrId("cloudy-sync-taken");
-    if (sameOrBelow(here, downloads) || sameOrBelow(downloads, here))
+    if (sameOrBelow(here, downloads) || sameOrBelow(downloads, here)
+        || Transfers::downloadsMeet(m_transfers->downloadFolder(), here))
         return taken;
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("SELECT account, remote, local FROM sync_folders"));

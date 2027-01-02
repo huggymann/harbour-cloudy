@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Sailfish.Pickers 1.0
 
 Page {
     SilicaFlickable {
@@ -58,6 +59,14 @@ Page {
                 text: qsTrId("cloudy-settings-wifi")
                 checked: settings.wifiOnly
                 onCheckedChanged: settings.wifiOnly = checked
+            }
+            ValueButton {
+                //% "Downloads"
+                label: qsTrId("cloudy-settings-downloads")
+                value: transfers.downloadFolder.replace(StandardPaths.home + "/", "")
+                //% "In the folder Cloudy there. Files already on the phone stay where they are"
+                description: qsTrId("cloudy-settings-downloads-hint")
+                onClicked: pageStack.push(picker)
             }
             ValueButton {
                 //% "Automatic upload"
@@ -122,5 +131,18 @@ Page {
             }
         }
         VerticalScrollDecorator {}
+    }
+
+    Component {
+        id: picker
+        FolderPickerPage {
+            dialogTitle: qsTrId("cloudy-pick")
+            showSystemFiles: false
+            onSelectedPathChanged: {
+                if (selectedPath === "") return
+                var error = transfers.setDownloadFolder(selectedPath)
+                if (error !== "") app.report(error)
+            }
+        }
     }
 }

@@ -15,8 +15,9 @@ Page {
         header: PageHeader {
             //% "On this phone"
             title: qsTrId("cloudy-menu-local")
-            //% "Downloads/Cloudy"
-            description: qsTrId("cloudy-local-where")
+            // Not if some are still in the folder chosen before.
+            description: page.files.every(function(f) { return f.local.indexOf(transfers.downloadFolder + "/Cloudy/") === 0 })
+                         ? transfers.downloadFolder.replace(StandardPaths.home + "/", "") + "/Cloudy" : ""
         }
         delegate: ListItem {
             id: item

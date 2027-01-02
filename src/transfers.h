@@ -58,6 +58,7 @@ class Transfers : public QAbstractListModel
     Q_PROPERTY(bool paused READ paused NOTIFY changed) // waits for Wi-Fi
     Q_PROPERTY(bool unreachable READ unreachable NOTIFY changed) // tries again by itself
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged) // of the current one
+    Q_PROPERTY(QString downloadFolder READ downloadFolder NOTIFY downloadFolderChanged) // Downloads, or what the user chose
 public:
     enum Role { NameRole = Qt::UserRole + 1, UploadRole, LocalRole, RemoteRole, SizeRole, DoneRole, StateRole, ErrorRole };
 
@@ -95,6 +96,8 @@ public:
     static QString stamp(const QString &local); // size and time; "" if there is no such file
     // Where a synchronised folder has this version of a file, or "".
     std::function<QString(const QString &remote, const QString &etag)> syncedFile;
+    // Would downloads into this folder of the phone end up in a synchronised one?
+    std::function<bool(const QString &folder)> syncsDownloadsOf;
     void beginWrite(); // before changing the database
 
     int pause = 2000; // ms before the first new try, then twice as long each time
@@ -105,6 +108,13 @@ public:
     Q_INVOKABLE bool isSynced(const QVariantMap &entry) const; // that copy is a synchronised folder's
     Q_INVOKABLE void removeLocal(const QString &remote);
     Q_INVOKABLE QVariantList localFiles() const;
+
+    // Downloads go into <downloadFolder>/Cloudy/<user>@<server>. A new folder is for new downloads, what
+    // is on the phone already stays. Returns why it can't be used, or "".
+    QString downloadFolder() const;
+    Q_INVOKABLE QString setDownloadFolder(const QString &folder);
+    // Is `local` above or in the part of `folder` that downloads go to?
+    static bool downloadsMeet(const QString &folder, const QString &local);
 
     // Where a file goes on the phone; empty if the path tries to leave `base`.
     static QString localPath(const QString &base, const QString &remote);
@@ -117,6 +127,7 @@ public:
 signals:
     void changed();
     void localFilesChanged();
+    void downloadFolderChanged();
     void progressChanged();
     void downloaded(const QString &remote, const QString &local);
     void uploaded(const QString &remote);
@@ -137,6 +148,7 @@ private:
     void commit();
     bool putInPlace(Transfer *t, QFile *part); // a synchronised file; false: it can't be written
     bool unchanged(const QString &local) const; // still as Cloudy saved it
+    QString olderCopy(const Transfer &t) const; // of a download, if it is unchanged; or ""
     QString freePath(const Transfer &t) const;  // where the finished download goes
     Transfer *find(int id);
     int rowOf(int id) const;
@@ -158,7 +170,9 @@ private:
     void moveChunks(int id);
     void finishUpload(int id, QNetworkReply *reply);
     QNetworkReply *watch(int id, QNetworkReply *reply, std::function<void(QNetworkReply *)> done, int timeout = 60000);
+    QString account() const; // <user>@<server>
     QString base() const;
+    bool folderMissing(const Transfer &t) const; // the one chosen for downloads, a memory card for example
     QString chunkRoot(const Transfer &t) const;
 
     Client *m_client;

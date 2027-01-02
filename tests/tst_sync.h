@@ -548,6 +548,24 @@ private slots:
         QVERIFY(!sync->add("/", local + "-2", true).isEmpty());
         QCOMPARE(sync->folders().size(), 1);
     }
+    void downloadsStayOutOfSynchronisedFolders()
+    {
+        begin(true);
+        const QString usual = transfers->downloadFolder(), above = QFileInfo(local).path();
+        QVERIFY(QDir().mkpath(local + "/inside"));
+        QVERIFY(!transfers->setDownloadFolder(local).isEmpty());
+        QVERIFY(!transfers->setDownloadFolder(local + "/inside").isEmpty());
+        QCOMPARE(transfers->downloadFolder(), usual);
+
+        const QString chosen = above + "/chosen";
+        QVERIFY(QDir().mkpath(chosen));
+        QCOMPARE(transfers->setDownloadFolder(chosen), QString());
+        for (const QString &no : {chosen, chosen + "/Cloudy", chosen + "/Cloudy/u@host", chosen + "/Cloudy/u@host/sub"})
+            QVERIFY2(!sync->add("/Other", no, true).isEmpty(), qPrintable(no));
+        QVERIFY(!Transfers::downloadsMeet(chosen, chosen + "/Cloudy/Photos")); // what is suggested for Documents
+        QVERIFY(!Transfers::downloadsMeet(chosen, chosen + "/Cloudy-2"));
+        QCOMPARE(transfers->setDownloadFolder(usual), QString());
+    }
     void endingItKeepsAllFiles()
     {
         cloud.put("/Docs/a", "1");

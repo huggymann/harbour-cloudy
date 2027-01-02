@@ -596,6 +596,7 @@ private slots:
         QTest::qWait(1200);
         QCOMPARE(server.count("PUT"), 0); // older ones only when asked
         QCOMPARE(upload.older(rule)["count"].toInt(), 2);
+        QCOMPARE(upload.waiting(), 0); // not wanted yet
         const auto folderOf = [](const QString &path) {
             return "/Photos/Phone/" + QFileInfo(path).lastModified().toString("yyyy/MM/") + QFileInfo(path).fileName();
         };
@@ -607,8 +608,16 @@ private slots:
         QTRY_COMPARE(cloud.data(folderOf(source + "/older.png")), QByteArray("older"));
         QTRY_VERIFY(!upload.older(rule)["running"].toBool());
         QCOMPARE(upload.older(rule)["count"].toInt(), 0);
+        QTRY_COMPARE(upload.waiting(), 0);
         QTest::qWait(1200);
         QCOMPARE(server.count("PUT"), 3); // each once
+        server.goAway();
+        write(source + "/later.png", "later", 0);
+        write(source + "/later2.png", "later2", 0);
+        QTRY_COMPARE_WITH_TIMEOUT(upload.waiting(), 2, 8000);
+        upload.change(rule, "on", false);
+        QCOMPARE(upload.waiting(), 0);
+        QVERIFY(server.comeBack());
         upload.remove(rule);
         upload.remove("camera"); // stays
         QCOMPARE(upload.rules().size(), 1);

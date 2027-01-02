@@ -45,6 +45,7 @@ AutoUpload::AutoUpload(Client *client, Settings *settings, Transfers *transfers,
     connect(client, &Client::accountChanged, this, [this]() {
         m_busy = m_more = false;
         emit changed();
+        count();
         scan();
     });
     connect(transfers, &Transfers::changed, this, [this]() {
@@ -162,6 +163,7 @@ void AutoUpload::remove(const QString &id)
             list.removeAt(i);
     }
     save(list);
+    count();
 }
 
 QVariantMap AutoUpload::older(const QString &id) const
@@ -282,6 +284,25 @@ void AutoUpload::scanRule(int index)
             return;
         }
     }
+    count();
+}
+
+void AutoUpload::count()
+{
+    int n = 0;
+    for (const QVariant &v : rules()) {
+        const QVariantMap r = v.toMap();
+        if (!r.value(QStringLiteral("on")).toBool())
+            continue;
+        const QStringList dirs = folders(r);
+        n += newFiles(dirs, number(r, "since"), QDateTime::currentMSecsSinceEpoch() + 1).size();
+        if (r.contains(QStringLiteral("old")))
+            n += newFiles(dirs, number(r, "old"), number(r, "from") + 1).size();
+    }
+    if (n == m_waiting)
+        return;
+    m_waiting = n;
+    emit waitingChanged();
 }
 
 // Queues the oldest of the files and remembers up to where, under `cursor`; then the next rule.

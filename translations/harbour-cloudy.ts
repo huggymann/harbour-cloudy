@@ -1282,5 +1282,20 @@
         <source>In the folder</source>
         <translation type="unfinished"></translation>
     </message>
+    <message id="cloudy-cover-waiting" numerus="yes">
+        <source>%n file(s) waiting</source>
+        <translation>
+            <numerusform>%n file waiting</numerusform>
+            <numerusform>%n files waiting</numerusform>
+        </translation>
+    </message>
+    <message id="cloudy-cover-wifi">
+        <source>for Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-cover-server">
+        <source>for the server</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

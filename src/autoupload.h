@@ -26,11 +26,13 @@ class AutoUpload : public QObject
     // {id, source, target, dates, on, missing}. The first one is the camera: id and source "camera".
     // dates: "" all into the target folder, "year" into 2026, "month" into 2026/12
     Q_PROPERTY(QVariantList rules READ rules NOTIFY changed)
+    Q_PROPERTY(int waiting READ waiting NOTIFY waitingChanged) // files found, but not in the queue yet
 public:
     AutoUpload(Client *client, Settings *settings, Transfers *transfers, QObject *parent = nullptr);
 
     bool enabled() const;
     QVariantList rules() const;
+    int waiting() const { return m_waiting; }
     // A further folder of the phone, switched off at first; "" if it has a rule already.
     Q_INVOKABLE QString add(const QString &source);
     Q_INVOKABLE void change(const QString &id, const QString &key, const QVariant &value); // target, dates, on
@@ -50,6 +52,7 @@ public:
 
 signals:
     void changed();
+    void waitingChanged();
 
 private:
     QVariantMap rule(const QString &id) const;
@@ -60,6 +63,7 @@ private:
     void watch(const QStringList &dirs);
     void scanRule(int index);
     void upload(const QString &id, const QFileInfoList &files, const QString &cursor, int next);
+    void count(); // what is waiting
     void makeFolders(QStringList folders, std::function<void(bool)> done);
 
     Client *m_client;
@@ -68,6 +72,7 @@ private:
     QFileSystemWatcher m_watcher;
     QTimer m_later; // the next scan, when one is needed
     bool m_busy = false;
+    int m_waiting = 0;
     bool m_more = false; // older files are left, when the queue is shorter
 };
 

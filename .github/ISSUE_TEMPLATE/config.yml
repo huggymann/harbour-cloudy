@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The login page stays empty, or the certificate is not trusted
+    url: https://github.com/huggymann/harbour-cloudy#questions
+    about: The README answers both
+  - name: Problems with the Nextcloud server itself
+    url: https://help.nextcloud.com
+    about: Cloudy is unofficial. Nextcloud's community helps with the server

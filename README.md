@@ -200,8 +200,8 @@ The [full list with reasons](docs/decisions/0007-sailfish-services.md). How and 
 
 ## Contributing
 
-Bug reports and pull requests are welcome in the
-[issues](https://github.com/huggymann/harbour-cloudy/issues). Please report problems with Cloudy
+Pull requests are welcome, and so are bug reports and wishes, in English or German:
+[open an issue](https://github.com/huggymann/harbour-cloudy/issues/new/choose). Please report problems with Cloudy
 here, not to Nextcloud.
 
 ## Credits

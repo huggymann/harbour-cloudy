@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in Cloudy doesn't work · Etwas funktioniert nicht
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English or German, as you like. / Gern auch auf Deutsch.
+
+        **This page is public.** Please leave out your server's address, user names, passwords and
+        share links, also in screenshots and logs.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect instead? If there is a message, please copy its words.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Cloudy version
+      description: In Cloudy under Settings, at the bottom
+      placeholder: 1.2.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Sailfish OS version
+      description: In the phone's settings under "About product"
+      placeholder: Xperia 10 III, Sailfish OS 5.1.0.11
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Nextcloud version
+      description: On the web page under Settings, or ask whoever runs the server. Only the version, not the address.
+      placeholder: 35.0.4
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or screenshots
+      description: |
+        If you can: turn on developer mode, run `devel-su journalctl -f | grep harbour-cloudy` in the
+        terminal, repeat the problem and paste what appears. Check it for private data first.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I removed addresses, names, passwords and share links
+          required: true

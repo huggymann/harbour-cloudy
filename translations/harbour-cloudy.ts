@@ -1194,5 +1194,37 @@
         <source>After the last one the server deletes the link</source>
         <translation type="unfinished"></translation>
     </message>
+    <message id="cloudy-log-copied">
+        <source>Log copied. You can paste it into the form</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-log-clear">
+        <source>Empty the log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-log-report">
+        <source>Report a problem on GitHub</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-log-copy">
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-log-title">
+        <source>Error log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-log-empty">
+        <source>No errors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-log-empty-hint">
+        <source>You can still report a problem: pull down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-log-what">
+        <source>For a bug report. Without names of files, servers or people</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

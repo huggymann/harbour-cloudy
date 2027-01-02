@@ -4,6 +4,7 @@
 #include <QQmlEngine>
 #include <QQuickView>
 #include <QScopedPointer>
+#include <QStandardPaths>
 #include <QtQml>
 
 #include <sailfishapp.h>
@@ -11,6 +12,7 @@
 #include "accounts.h"
 #include "autoupload.h"
 #include "client.h"
+#include "errorlog.h"
 #include "filemodel.h"
 #include "foldersync.h"
 #include "network.h"
@@ -42,6 +44,8 @@ int main(int argc, char *argv[])
     app->setApplicationName(QStringLiteral("harbour-cloudy"));
     app->setApplicationVersion(QStringLiteral(APP_VERSION));
 
+    ErrorLog errorLog(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/errors.log"));
+    ErrorLog::watchMessages();
     Settings settings;
     Network network;
     Client client;
@@ -66,6 +70,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("transfers"), &transfers);
     ctx->setContextProperty(QStringLiteral("autoUpload"), &autoUpload);
     ctx->setContextProperty(QStringLiteral("folderSync"), &folderSync);
+    ctx->setContextProperty(QStringLiteral("errorLog"), &errorLog);
     ctx->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     // Development aids for testing on a phone over SSH (docs/testing.md); nothing unless set.
     ctx->setContextProperty(QStringLiteral("devPage"), QString::fromUtf8(qgetenv("CLOUDY_PAGE")));

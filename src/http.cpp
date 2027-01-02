@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "http.h"
 
+#include "errorlog.h"
+
 #include <QCoreApplication>
 #include <QNetworkAccessManager>
 #include <QMutex>
@@ -23,6 +25,7 @@ QNetworkAccessManager *manager()
     if (!nam) {
         nam = new QNetworkAccessManager(QCoreApplication::instance());
         checkCertificates(nam);
+        QObject::connect(nam, &QNetworkAccessManager::finished, nam, &ErrorLog::addReply);
     }
     // Qt refuses to send anything when Sailfish reports no Wi-Fi or mobile data, although the
     // server may be reachable over USB, Ethernet or a VPN. Let the request itself find out.
@@ -40,7 +43,10 @@ void setTimeout(QNetworkReply *reply, int msec)
     auto *timer = new QTimer(reply);
     timer->setSingleShot(true);
     timer->setInterval(msec);
-    QObject::connect(timer, &QTimer::timeout, reply, &QNetworkReply::abort);
+    QObject::connect(timer, &QTimer::timeout, reply, [reply]() {
+        reply->setProperty("timedOut", true); // no other way to tell it from a request Cloudy gave up
+        reply->abort();
+    });
     QObject::connect(reply, &QNetworkReply::downloadProgress, timer,
                      static_cast<void (QTimer::*)()>(&QTimer::start));
     QObject::connect(reply, &QNetworkReply::uploadProgress, timer,

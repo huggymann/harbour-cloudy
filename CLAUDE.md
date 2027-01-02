@@ -33,6 +33,8 @@ Reasons and what else was looked at: `docs/decisions/`, for Sailfish's services 
 - Certificates: only one whose fingerprint the user accepted, per host and port; never "ignore errors" (0009).
 - Music: `Amber.Mpris`. Its `canControl` must be true from the start, clients read it once.
 - A list goes to a page as a `FileModel`, never copied into a JavaScript array.
+- Error log (`errorlog.h`): failed requests are logged in one place, `Http::manager()`; by their kind, never an address,
+  a name or the server's message. `qWarning("cloudy: …")` lands in it: no paths or names there.
 - A pulley menu has at most four entries.
 
 ## Facts that cost time to find

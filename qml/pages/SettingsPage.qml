@@ -106,6 +106,14 @@ Page {
                     MenuItem { text: "English" }
                 }
             }
+            ValueButton {
+                //% "Error log"
+                label: qsTrId("cloudy-log-title")
+                value: errorLog.entries.length || qsTrId("cloudy-auto-dates-none")
+                //% "For a bug report. Without names of files, servers or people"
+                description: qsTrId("cloudy-log-what")
+                onClicked: pageStack.push(Qt.resolvedUrl("LogPage.qml"))
+            }
             Label {
                 x: Theme.horizontalPageMargin
                 text: "Cloudy " + appVersion

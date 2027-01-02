@@ -184,6 +184,7 @@ void Client::setAccount(const QString &id, const QString &server, const QString 
     m_displayName.clear();
     m_color = DefaultColor;
     m_capabilities.clear();
+    m_serverVersion.clear();
     m_apps.clear();
     m_quotaUsed = m_quotaTotal = 0;
     ImageNetworkFactory::setCredentials(server, m_password);
@@ -716,6 +717,7 @@ void Client::refreshInfo()
     get(QStringLiteral("capabilities"), [this](const QJsonObject &data) {
         const QJsonObject caps = data.value(QStringLiteral("capabilities")).toObject();
         m_capabilities = caps.toVariantMap();
+        m_serverVersion = data.value(QStringLiteral("version")).toObject().value(QStringLiteral("string")).toString();
         const QString color = caps.value(QStringLiteral("theming")).toObject().value(QStringLiteral("color")).toString();
         if (QRegExp(QStringLiteral("#[0-9a-fA-F]{6}")).exactMatch(color))
             m_color = color;

@@ -3,6 +3,11 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+- **Error log** in the settings, to copy, send or report a problem on GitHub with. It leaves out the names
+  of files, servers and people, and nothing is sent unless you do it
+
 ## [1.2.0] - 2027-01-02
 
 - **Sharing**: tap a share for its options. New are single permissions, a note to the recipient, hiding

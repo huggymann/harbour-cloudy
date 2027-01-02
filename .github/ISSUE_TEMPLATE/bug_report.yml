@@ -53,8 +53,8 @@ body:
     attributes:
       label: Log or screenshots
       description: |
-        If you can: turn on developer mode, run `devel-su journalctl -f | grep harbour-cloudy` in the
-        terminal, repeat the problem and paste what appears. Check it for private data first.
+        From Cloudy 1.3.0: Settings → Error log, pull down and choose "Copy". Names of files,
+        servers and people are left out there. Check screenshots for private data.
   - type: checkboxes
     id: checks
     attributes:

@@ -3,6 +3,7 @@
 
 #include "autoupload.h"
 #include "client.h"
+#include "errorlog.h"
 #include "davparser.h"
 #include "filemodel.h"
 #include "qrcode.h"
@@ -54,6 +55,58 @@ private slots:
         QVERIFY(!received("<nc:mount-type>shared</nc:mount-type>")); // an old server
         QVERIFY(!received("<nc:mount-type>group</nc:mount-type><nc:is-mount-root>true</nc:is-mount-root>"));
         QVERIFY(!received(""));
+    }
+    void logSaysNothingPrivate()
+    {
+        const auto kind = [](const char *path) { return ErrorLog::kind("GET", QString::fromUtf8(path)); };
+        QCOMPARE(kind("/remote.php/dav/files/anna/Briefe/Kündigung.pdf"), QString("GET dav/files"));
+        QCOMPARE(kind("/cloud/remote.php/dav/uploads/anna/123"), QString("GET dav/uploads"));
+        QCOMPARE(kind("/remote.php/dav/"), QString("GET dav"));
+        QCOMPARE(kind("/remote.php/dav/anna"), QString("GET dav"));
+        QCOMPARE(kind("/ocs/v2.php/apps/files_downloadlimit/api/v1/SeCrEt/limit"), QString("GET apps/files_downloadlimit"));
+        QCOMPARE(kind("/ocs/v2.php/cloud/users/anna"), QString("GET cloud/users"));
+        QCOMPARE(kind("/index.php/login/v2/poll"), QString("GET login/v2/poll"));
+        QCOMPARE(kind("/index.php/s/SeCrEt"), QString("GET (other address)"));
+
+        const auto message = [](const char *text) { return ErrorLog::fromMessage(QString::fromUtf8(text)); };
+        QCOMPARE(message("file:///usr/share/harbour-cloudy/qml/pages/A.qml:12:5: TypeError: Cannot read property 'x' of null"),
+                 QString("pages/A.qml:12:5 TypeError: Cannot read property 'x' of null"));
+        QCOMPARE(message("file:///usr/share/harbour-cloudy/qml/components/FileIcon.qml:44:5: QML Image: Error transferring "
+                         "https://cloud.example/index.php/core/preview?fileId=3 - server replied: Not Found"), QString());
+        QCOMPARE(message("library \"libion.so\" not found"), QString());
+        QCOMPARE(message("cloudy: database: disk I/O error"), QString("database: disk I/O error"));
+        QCOMPARE(message("cloudy: x https://cloud.example/s/1 anna@cloud.example"), QString("x <address> <name>"));
+        QCOMPARE(message("cloudy: can't open /home/defaultuser/Documents/My letter.pdf"), QString("can't open <file>"));
+    }
+    void logKeepsTheLatest()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.path() + "/new/errors.log";
+        const auto texts = [](const ErrorLog &log) {
+            QStringList list;
+            for (const QString &entry : log.entries())
+                list << entry.mid(20);
+            return list;
+        };
+        {
+            ErrorLog log(file);
+            QSignalSpy changed(&log, &ErrorLog::changed);
+            ErrorLog::add("one");
+            for (int i = 0; i < 4; ++i)
+                ErrorLog::add("two");
+            QTRY_VERIFY(changed.count() > 0);
+            QCOMPARE(texts(log), QStringList({QString::fromUtf8("two (×4)"), "one"}));
+            QVERIFY(QDateTime::fromString(log.entries().first().left(19), "yyyy-MM-dd hh:mm:ss").isValid());
+        }
+        ErrorLog::add("nobody listens");
+        ErrorLog log(file); // the next start
+        QCOMPARE(texts(log), QStringList({QString::fromUtf8("two (×4)"), "one"}));
+        for (int i = 0; i < 250; ++i)
+            ErrorLog::add(QString::number(i));
+        QCOMPARE(log.entries().size(), 200);
+        QCOMPARE(texts(log).first(), QString("249"));
+        log.clear();
+        QVERIFY(log.entries().isEmpty() && !QFile::exists(file));
     }
     void qrCode()
     {

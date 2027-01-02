@@ -14,9 +14,11 @@
 #include "accounts.h"
 #include "autoupload.h"
 #include "client.h"
+#include "errorlog.h"
 #include "fake_secretstore.h"
 #include "fake_server.h"
 #include "filemodel.h"
+#include "http.h"
 #include "network.h"
 #include "settings.h"
 #include "transfers.h"
@@ -257,6 +259,46 @@ private slots:
         }
         QSqlDatabase::removeDatabase("other");
         QTRY_COMPARE(transfers->openCount(), 0); // nothing left for the next test
+    }
+    void failedRequestsAreLogged()
+    {
+        ErrorLog log(dir.path() + "/errors.log");
+        const auto logged = [&log]() { return log.entries().isEmpty() ? QString() : log.entries().first().mid(20); };
+        const auto ask = [this](const QByteArray &verb, const QByteArray &answer) {
+            server.answer = [answer](const FakeRequest &) { return answer; };
+            bool done = false;
+            client->send(verb, client->request(client->davUrl("/remote.php/dav/files/u/My letter.txt")), QByteArray(), this,
+                         [&done](QNetworkReply *) { done = true; });
+            QTRY_VERIFY(done);
+        };
+        ask("PROPFIND", FakeServer::reply("404 Not Found")); // only asked whether it is there
+        ask("MKCOL", FakeServer::reply("405 Method Not Allowed"));
+        ask("GET", FakeServer::reply("200 OK", "text"));
+        QCOMPARE(logged(), QString());
+        ask("DELETE", FakeServer::reply("423 Locked", "<d:error xmlns:d=\"DAV:\" xmlns:s=\"http://sabredav.org/ns\"><s:exception>"
+            "OCA\\DAV\\Connector\\Sabre\\Exception\\FileLocked</s:exception><s:message>\"My letter.txt\" is locked</s:message></d:error>"));
+        QCOMPARE(logged(), QString("DELETE dav/files: 423 FileLocked"));
+        ask("GET", "HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\nhalf");
+        QVERIFY2(logged().startsWith("GET dav/files: connection error "), qPrintable(logged()));
+        server.goAway();
+        for (int i = 0; i < 2; ++i) {
+            QNetworkReply *reply = Http::manager()->get(client->request(client->davUrl("/remote.php/dav/files/u/b")));
+            QTRY_VERIFY(reply->isFinished());
+            reply->deleteLater();
+        }
+        QVERIFY(server.comeBack());
+        QVERIFY2(logged().startsWith("server not reached: connection error 1 (") && log.entries().size() == 3, qPrintable(logged()));
+        server.answer = [](const FakeRequest &) { return QByteArray(); };
+        QNetworkReply *late = Http::manager()->get(client->request(client->davUrl("/remote.php/dav/files/u/b")));
+        QNetworkReply *given = Http::manager()->get(client->request(client->davUrl("/remote.php/dav/files/u/b")));
+        given->abort();
+        QVERIFY(!logged().contains("in time"));
+        late->setProperty("timedOut", true);
+        late->abort();
+        QCOMPARE(logged(), QString("GET dav/files: no answer in time"));
+        late->deleteLater();
+        given->deleteLater();
+        QTest::qWait(200); // what is still on its way belongs to this test
     }
     void manyChangesAreOneRefresh()
     {

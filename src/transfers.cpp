@@ -19,6 +19,7 @@
 #include <QUuid>
 
 #include "client.h"
+#include "errorlog.h"
 #include "http.h"
 #include "network.h"
 #include "settings.h"
@@ -694,6 +695,10 @@ void Transfers::finish(int id, const QString &state, const QString &error)
     t->state = state;
     t->error = error;
     save(*t);
+    if (state == QLatin1String("failed"))
+        ErrorLog::add(QStringLiteral("%1%2 failed at %3 of %4 bytes")
+                          .arg(t->sync ? QStringLiteral("synchronising: ") : QString(),
+                               t->upload ? QStringLiteral("upload") : QStringLiteral("download")).arg(t->done).arg(t->size));
     m_current = 0;
     m_attempts = 0;
     const Transfer copy = *t;

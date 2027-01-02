@@ -28,6 +28,7 @@ class Client : public QObject
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY infoChanged)
     // The ids of the apps in the server's menu, e.g. "dashboard", "photos".
     Q_PROPERTY(QStringList apps READ apps NOTIFY infoChanged)
+    Q_PROPERTY(QString serverVersion READ serverVersion NOTIFY infoChanged) // "35.0.4"
     Q_PROPERTY(QString color READ color NOTIFY infoChanged)
     Q_PROPERTY(QString displayName READ displayName NOTIFY infoChanged)
     Q_PROPERTY(double quotaUsed READ quotaUsed NOTIFY infoChanged)
@@ -49,6 +50,7 @@ public:
     QString user() const { return m_user; }
     QVariantMap capabilities() const { return m_capabilities; }
     QStringList apps() const { return m_apps; }
+    QString serverVersion() const { return m_serverVersion; }
     QString color() const { return m_color; }
     QString displayName() const { return m_displayName.isEmpty() ? m_user : m_displayName; }
     double quotaUsed() const { return m_quotaUsed; }
@@ -136,7 +138,7 @@ private:
     void transfer(const QByteArray &verb, QObject *page, const QString &from, const QString &to,
                   const QJSValue &callback);
 
-    QString m_accountId, m_server, m_user, m_displayName, m_color;
+    QString m_accountId, m_server, m_user, m_displayName, m_color, m_serverVersion;
     QByteArray m_password; // the Authorization header
     bool m_rejected = false;
     bool m_infoMissing = false;

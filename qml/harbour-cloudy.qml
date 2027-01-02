@@ -52,7 +52,8 @@ ApplicationWindow {
         message.publish()
     }
     function fileUrl(path) {
-        return "file://" + path.split("/").map(encodeURIComponent).join("/")
+        // As QUrl::fromLocalFile. Documents does not find a file whose "@" is encoded.
+        return "file://" + encodeURI(path).replace(/[?#]/g, encodeURIComponent)
     }
     function openLocal(path) {
         if (!Qt.openUrlExternally(fileUrl(path)))

@@ -97,7 +97,7 @@ against a Nextcloud test server in Docker, and a commit.
 | 11 | Share from other apps to Cloudy | A shared file is on the server | done; release 0.5.0 |
 | 12 | Second review: waiting for the server, text files, logout, lists | Each bug found has a test or was seen fixed on the phone | done; release 1.0.0 |
 | 13 | Own certificates, automatic upload of any folder, synchronised folders, music player | Each was used on the phone against a test server | done; release 1.1.0 |
-| 14 | Share options and file requests, leaving a share, QR code for a link | Each was used on the phone against a test server | done; not released yet |
+| 14 | Share options and file requests, leaving a share, QR code for a link | Each was used on the phone against a test server | done; release 1.2.0 |
 
 Note: the pages were opened on the phone and the requests tested against a server, but not every
 button has been pressed on the phone. What is left is the list "Before a release" in

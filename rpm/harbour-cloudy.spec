@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 Name:       harbour-cloudy
 Summary:    Unofficial client for Nextcloud
-Version:    1.1.0
+Version:    1.2.0
 Release:    1
 License:    GPLv3
 URL:        https://github.com/huggymann/harbour-cloudy
@@ -70,6 +70,9 @@ desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/application
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sat Jan 02 2027 Cloudy contributors - 1.2.0-1
+- Share options, file requests, QR code for a link, leaving a share; fix for automatic upload
+
 * Fri Jan 01 2027 Cloudy contributors - 1.1.0-1
 - Synchronised folders, automatic upload of any folder, own certificates, music player
 

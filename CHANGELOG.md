@@ -3,7 +3,7 @@
 All notable changes to Cloudy. The format follows [Keep a Changelog](https://keepachangelog.com),
 versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.2.0] - 2027-01-02
 
 - **Sharing**: tap a share for its options. New are single permissions, a note to the recipient, hiding
   the download, a limit for the number of downloads and whether others may share or download

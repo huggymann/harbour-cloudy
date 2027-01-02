@@ -90,7 +90,7 @@ at the top, pull down and choose "Add account".
 
 ## Features
 
-**Files**: folders, favourites, recent files, shared files, all media, search. Create, rename,
+**Files**: folders, favourites, recent files, shared files, all media. Search by name, type, age and folder. Create, rename,
 move, copy, delete, select several. Deleted files can be restored. The last known lists also show
 without a connection. Swipe sideways between dashboard, files, media, albums and more.
 
@@ -100,7 +100,7 @@ personal files have their own lists.
 
 **Transfers**: photos, videos, music, documents or any file. Large files go in parts and continue
 where they stopped; without a network they wait and go on by themselves. If a name is taken, you choose: replace or keep both. Wi-Fi only if you like.
-Downloads are in `Downloads/Cloudy`, for every app to use.
+Downloads are in `Downloads/Cloudy`, or in a folder you choose, for every app to use.
 
 **Viewing**: pictures with swipe and zoom, video without downloading, text files with
 editing. Music plays on while you do something else, with a list and the lock screen's buttons. Everything else opens in the app that Sailfish has for it.
@@ -117,8 +117,8 @@ file was changed on both sides, both versions stay. Cloudy asks before it delete
 on the server, by year and month if you like. Files from before can be sent too. It works while Cloudy
 is open and catches up when you open it.
 
-**Phone**: PIN lock. The cover shows
-the progress. Several accounts.
+**Phone**: PIN lock. The cover shows the progress and what is waiting. Several accounts. An error log to
+report a problem with, without names of files, servers or people.
 
 ### Compared with the Android app
 

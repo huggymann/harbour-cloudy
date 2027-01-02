@@ -144,7 +144,7 @@ void FileModel::refresh()
         old->abort();
     }
     const bool search = m_view == QLatin1String("search");
-    if (search && m_query.trimmed().isEmpty()) {
+    if (search && m_query.trimmed().isEmpty() && m_type.isEmpty() && m_days <= 0) {
         m_all.clear();
         m_shown.clear();
         m_loaded = m_more = false;
@@ -178,7 +178,8 @@ void FileModel::refresh()
     } else {
         request = client->request(client->davUrl(QStringLiteral("/remote.php/dav/")));
         verb = "SEARCH";
-        body = Dav::searchBody(client->user(), m_view, m_query.trimmed(), m_limit, m_path);
+        body = Dav::searchBody(client->user(), m_view, m_query.trimmed(), m_limit, m_path, m_type,
+                               m_days > 0 ? QDateTime::currentDateTime().addDays(-m_days) : QDateTime());
         request.setRawHeader("Content-Type", "text/xml; charset=utf-8");
     }
     if (verb == "PROPFIND")

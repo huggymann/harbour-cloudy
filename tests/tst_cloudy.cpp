@@ -268,6 +268,13 @@ private slots:
         const QByteArray folder = Dav::searchBody("me", "image", "", 9, QString::fromUtf8("/Fötos <1>"));
         QVERIFY(folder.contains("<d:href>/files/me/F\xc3\xb6tos &lt;1&gt;</d:href>"));
         QVERIFY(folder.contains("image/%") && !folder.contains("video/%"));
+        const QByteArray plain = Dav::searchBody("me", "search", "50%", 9);
+        QVERIFY(plain.contains("<d:where><d:like>") && plain.contains("%50\\%%"));
+        const QByteArray filtered = Dav::searchBody("me", "search", "a", 9, "/", "document",
+                                                    QDateTime(QDate(2026, 12, 24), QTime(12, 0), Qt::UTC));
+        QVERIFY(filtered.contains("<d:where><d:and><d:like>") && filtered.contains(">application/pdf<"));
+        QVERIFY(filtered.contains("<d:literal>2026-12-24T12:00:00Z</d:literal></d:gt></d:and></d:where>"));
+        QVERIFY(Dav::searchBody("me", "search", "", 9, "/", "folder").contains("<d:where><d:is-collection/></d:where>"));
         const QByteArray id = Dav::searchBody("me", "id", "12", 1);
         QVERIFY(id.contains("<oc:fileid/></d:prop><d:literal>12<") && id.contains("<d:href>/files/me</d:href>"));
     }

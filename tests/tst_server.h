@@ -449,6 +449,47 @@ private slots:
         for (const QString &path : team)
             QVERIFY(all.contains(path) && !own.contains(path));
     }
+    void searchFilters()
+    {
+        const QString path = folder + "/filters";
+        QCOMPARE(call([&](const QJSValue &cb) { client->createFolder(this, path, cb); }), QString());
+        QCOMPARE(call([&](const QJSValue &cb) { client->createFolder(this, path + "/report", cb); }), QString());
+        for (const QString &name : {QString("report.pdf"), QString("report.odt"), QString("report.md"), QString("report.jpg"),
+                                    QString("report.mp3"), QString("other.docx"), QString("old report.pdf")}) {
+            QNetworkRequest r = client->request(client->davUrl(client->filesRoot() + path + '/' + name));
+            if (name.startsWith("old"))
+                r.setRawHeader("X-OC-Mtime", QByteArray::number(QDateTime::currentMSecsSinceEpoch() / 1000 - 40 * 86400));
+            bool done = false;
+            client->send("PUT", r, "x", this, [&done](QNetworkReply *reply) { done = Client::ok(reply); });
+            QTRY_VERIFY_WITH_TIMEOUT(done, 20000);
+        }
+        const auto found = [&path](const QString &query, const QString &type, int days) {
+            FileModel list;
+            list.setProperty("view", "search");
+            list.setProperty("path", path);
+            list.setProperty("query", query);
+            list.setProperty("type", type);
+            list.setProperty("days", days);
+            list.refresh();
+            for (int i = 0; i < 200 && list.busy(); ++i)
+                QTest::qWait(50);
+            if (!list.error().isEmpty())
+                return list.error();
+            QStringList names;
+            for (int i = 0; i < list.count(); ++i)
+                names << list.get(i)["name"].toString();
+            names.sort();
+            return names.join(' ');
+        };
+        QCOMPARE(found("REPORT", "document", 0), QString("old report.pdf report.md report.odt report.pdf"));
+        QCOMPARE(found("report", "document", 31), QString("report.md report.odt report.pdf"));
+        QCOMPARE(found("", "document", 31), QString("other.docx report.md report.odt report.pdf"));
+        QCOMPARE(found("", "image", 0), QString("report.jpg"));
+        QCOMPARE(found("", "audio", 7), QString("report.mp3"));
+        QCOMPARE(found("report", "folder", 0), QString("report"));
+        QCOMPARE(found("old", "", 365), QString("old report.pdf"));
+        QCOMPARE(found("", "", 0), QString()); // nothing was asked for
+    }
     void views()
     {
         for (const QString &view : {QString("files"), QString("favorites"), QString("recent"), QString("media"), QString("search")}) {

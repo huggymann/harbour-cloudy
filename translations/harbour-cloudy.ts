@@ -1226,5 +1226,61 @@
         <source>For a bug report. Without names of files, servers or people</source>
         <translation type="unfinished"></translation>
     </message>
+    <message id="cloudy-filter-image">
+        <source>Pictures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-video">
+        <source>Videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-document">
+        <source>Documents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-dirs">
+        <source>Folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-all">
+        <source>All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-week">
+        <source>In the last week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-month">
+        <source>In the last month</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-year">
+        <source>In the last year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-anytime">
+        <source>Any time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-reset">
+        <source>Remove all filters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter">
+        <source>Filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-type">
+        <source>Type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-changed">
+        <source>Changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message id="cloudy-filter-folder">
+        <source>In the folder</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

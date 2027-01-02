@@ -64,8 +64,11 @@ QByteArray albumsBody(); // the list of albums
 QByteArray albumBody();  // the photos of one album
 // kind: "recent", "media", "image", "video", "audio", "search" (names containing `text`) or "id" (the file
 // with the id `text`). Looks in `folder` and everything below it.
+// "search" also takes `type`: "folder", "image", "video", "audio" or "document", and `since`: only what
+// was changed after it. With one of them `text` may be empty.
 QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit,
-                      const QString &folder = QStringLiteral("/"));
+                      const QString &folder = QStringLiteral("/"), const QString &type = QString(),
+                      const QDateTime &since = QDateTime());
 
 } // namespace Dav
 

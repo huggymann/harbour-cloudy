@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org).
 
 - **Error log** in the settings, to copy, send or report a problem on GitHub with. It leaves out the names
   of files, servers and people, and nothing is sent unless you do it
+- **Search filters**: by type, age and folder, also without a name
 
 ## [1.2.0] - 2027-01-02
 

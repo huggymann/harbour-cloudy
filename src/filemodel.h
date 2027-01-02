@@ -26,6 +26,9 @@ class FileModel : public QAbstractListModel
     Q_PROPERTY(QString view MEMBER m_view NOTIFY sourceChanged)
     Q_PROPERTY(QString path MEMBER m_path NOTIFY sourceChanged)
     Q_PROPERTY(QString query MEMBER m_query NOTIFY sourceChanged)
+    // "search" in `path`, see Dav::searchBody: only this type, only of the last `days`. 0: of any age.
+    Q_PROPERTY(QString type MEMBER m_type NOTIFY sourceChanged)
+    Q_PROPERTY(int days MEMBER m_days NOTIFY sourceChanged)
     Q_PROPERTY(bool foldersOnly MEMBER m_foldersOnly NOTIFY sourceChanged)
     Q_PROPERTY(int limit MEMBER m_limit NOTIFY sourceChanged) // of the views that search
     Q_PROPERTY(bool busy READ busy NOTIFY stateChanged)
@@ -92,6 +95,8 @@ private:
     QString m_view = QStringLiteral("files");
     QString m_path = QStringLiteral("/");
     QString m_query;
+    QString m_type;
+    int m_days = 0;
     bool m_foldersOnly = false;
     int m_limit = 100;
     QList<FileEntry> m_all;

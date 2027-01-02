@@ -76,5 +76,6 @@ start: switch to another test account before.
       for "Delete" and once for "Bring them back"
 - [ ] Log in to a server with a certificate of its own: the fingerprint is the right one
 - [ ] Music: next song by itself, buttons on the lock screen and the cover; starting a video pauses it
+- [ ] Search with each filter, with and without a name; more than 100 hits load at the end of the list
 - [ ] Error log: switch the server off, open a folder; the log has an entry without names; send it
 - [ ] PIN lock, both languages, light and dark ambience, landscape

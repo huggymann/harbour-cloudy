@@ -274,8 +274,20 @@ QByteArray albumBody()
         + "<nc:file-name/></d:prop></d:propfind>";
 }
 
+namespace {
+// What counts as a document beside text/*, without "application/".
+const char *const Documents[] = {
+    "pdf", "epub+zip", "rtf", "msword", "vnd.ms-excel", "vnd.ms-powerpoint",
+    "vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "vnd.openxmlformats-officedocument.presentationml.presentation",
+    "vnd.oasis.opendocument.text", "vnd.oasis.opendocument.spreadsheet", "vnd.oasis.opendocument.presentation",
+    "vnd.oasis.opendocument.graphics",
+};
+} // namespace
+
 QByteArray searchBody(const QString &user, const QString &kind, const QString &text, int limit,
-                      const QString &folder)
+                      const QString &folder, const QString &type, const QDateTime &since)
 {
     const auto like = [](const char *prop, const QString &pattern) {
         return QStringLiteral("<d:like><d:prop><d:%1/></d:prop><d:literal>%2</d:literal></d:like>")
@@ -294,7 +306,24 @@ QByteArray searchBody(const QString &user, const QString &kind, const QString &t
         // Files only: a folder's date changes with everything inside it.
         where = QStringLiteral("<d:not><d:is-collection/></d:not>");
     } else {
-        where = like("displayname", QLatin1Char('%') + likeEscape(text) + QLatin1Char('%'));
+        QStringList all;
+        if (!text.isEmpty())
+            all << like("displayname", QLatin1Char('%') + likeEscape(text) + QLatin1Char('%'));
+        if (type == QLatin1String("folder")) {
+            all << QStringLiteral("<d:is-collection/>");
+        } else if (type == QLatin1String("document")) {
+            // The server takes whole types, or everything before the "/".
+            QString types = like("getcontenttype", QStringLiteral("text/%"));
+            for (const char *document : Documents)
+                types += like("getcontenttype", QStringLiteral("application/") + QLatin1String(document));
+            all << QStringLiteral("<d:or>") + types + QStringLiteral("</d:or>");
+        } else if (!type.isEmpty()) {
+            all << like("getcontenttype", type + QStringLiteral("/%"));
+        }
+        if (since.isValid())
+            all << QStringLiteral("<d:gt><d:prop><d:getlastmodified/></d:prop><d:literal>%1</d:literal></d:gt>")
+                       .arg(since.toUTC().toString(Qt::ISODate));
+        where = all.size() == 1 ? all.first() : QStringLiteral("<d:and>") + all.join(QString()) + QStringLiteral("</d:and>");
     }
     return QByteArray("<?xml version=\"1.0\"?><d:searchrequest") + Namespaces
         + "><d:basicsearch><d:select><d:prop>" + Props

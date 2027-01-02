@@ -1226,5 +1226,61 @@
         <source>For a bug report. Without names of files, servers or people</source>
         <translation>Für Fehlerberichte. Ohne Namen von Dateien, Servern oder Personen</translation>
     </message>
+    <message id="cloudy-filter-image">
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message id="cloudy-filter-video">
+        <source>Videos</source>
+        <translation>Videos</translation>
+    </message>
+    <message id="cloudy-filter-document">
+        <source>Documents</source>
+        <translation>Dokumente</translation>
+    </message>
+    <message id="cloudy-filter-dirs">
+        <source>Folders</source>
+        <translation>Ordner</translation>
+    </message>
+    <message id="cloudy-filter-all">
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message id="cloudy-filter-week">
+        <source>In the last week</source>
+        <translation>In der letzten Woche</translation>
+    </message>
+    <message id="cloudy-filter-month">
+        <source>In the last month</source>
+        <translation>Im letzten Monat</translation>
+    </message>
+    <message id="cloudy-filter-year">
+        <source>In the last year</source>
+        <translation>Im letzten Jahr</translation>
+    </message>
+    <message id="cloudy-filter-anytime">
+        <source>Any time</source>
+        <translation>Jederzeit</translation>
+    </message>
+    <message id="cloudy-filter-reset">
+        <source>Remove all filters</source>
+        <translation>Alle Filter entfernen</translation>
+    </message>
+    <message id="cloudy-filter">
+        <source>Filter</source>
+        <translation>Filter</translation>
+    </message>
+    <message id="cloudy-filter-type">
+        <source>Type</source>
+        <translation>Art</translation>
+    </message>
+    <message id="cloudy-filter-changed">
+        <source>Changed</source>
+        <translation>Geändert</translation>
+    </message>
+    <message id="cloudy-filter-folder">
+        <source>In the folder</source>
+        <translation>Im Ordner</translation>
+    </message>
 </context>
 </TS>
